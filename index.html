@@ -201,7 +201,7 @@ async function backupCell(k){const r=await fetch('st/'+k+'.json');if(r.status===
   for(const s of d.s)out.s.push([m(s[0])].concat(s.slice(1)));
   for(const b of d.b)out.b.push(Object.assign({},b,{r:m(b.r)}));
   return out}
-// Trial area (Ridglea / Camp Bowie West neighborhood): one block label per residential corner, checkerboard style
+// Trial area (Ridglea / Camp Bowie West neighborhood): residential block labels slid into their own block
 const TRIAL=[32.712,-97.425,32.738,-97.388];const inTrial=(la,lo)=>la>=TRIAL[0]&&la<=TRIAL[2]&&lo>=TRIAL[1]&&lo<=TRIAL[3];
 async function fetchCell(k){
   const [x,y]=k.split('_').map(Number),bb=cellBB(k,8192),env=[bb.getWest(),bb.getSouth(),bb.getEast(),bb.getNorth()].join(',');
@@ -220,21 +220,17 @@ async function fetchCell(k){
     const useR=rf||rt,f0=useR?rf:lf,t0=useR?rt:lt,lo=Math.min(f0,t0),hi=Math.max(f0,t0);if(hi<=0)continue;
     const D=[0];for(let i=1;i<path.length;i++)D.push(D[i-1]+Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]));const tot=D[D.length-1]||1;
     const maj=MAJ.has(nm);
-    const ns=Math.abs(path[path.length-1][1]-path[0][1])>Math.abs(path[path.length-1][0]-path[0][0])*0.84;
     for(let hh=Math.ceil(Math.max(lo,1)/100)*100;hh<=hi;hh+=100){const kk=hh%1000===0?0:hh%500===0?1:2;if(maj&&kk===2)continue;if(!maj&&kk!==2&&false)continue;
       const key=r+'|'+hh;if(LSEEN.has(key))continue;LSEEN.add(key);
       const u=t0===f0?0:(hh-f0)/(t0-f0),s=Math.max(0,Math.min(1,u))*tot;let i=1;while(i<D.length-1&&D[i]<s)i++;
       const w=(s-D[i-1])/((D[i]-D[i-1])||1),lx=path[i-1][0]+w*(path[i][0]-path[i-1][0]),ly=path[i-1][1]+w*(path[i][1]-path[i-1][1]);
-      out.b.push({r,h:hh,c:[+ly.toFixed(6),+lx.toFixed(6)],k:maj?kk:2,ns})}}
-  /* Trial (checkerboard): where a north-south and an east-west residential label share a corner, show only one,
-     alternating so each street keeps a number every other block */
-  {const R=out.b.filter(b=>b.k===2&&inTrial(b.c[0],b.c[1])),drop=new Set();
-   for(const a of R){if(!a.ns)continue;
-     for(const b of R){if(b.ns||b.r===a.r)continue;
-       if(Math.abs(a.c[0]-b.c[0])<0.00025&&Math.abs(a.c[1]-b.c[1])<0.0003){
-         if(((a.h/100|0)+(b.h/100|0))%2===0)drop.add(b);else drop.add(a)}}}
-   out.b=out.b.filter(b=>!drop.has(b))}
-  for(const b of out.b)delete b.ns;
+      let LY=ly,LX=lx;
+      if(!maj&&inTrial(ly,lx)){/* trial: slide the label ~45 m into its own block so it sits on its own street, clear of the cross street's label */
+        const Dm=[0];for(let j=1;j<path.length;j++)Dm.push(Dm[j-1]+Math.hypot((path[j][0]-path[j-1][0])*93500,(path[j][1]-path[j-1][1])*110900));const tm=Dm[Dm.length-1]||1;
+        const sm=Math.max(0,Math.min(1,u))*tm,span=t0===f0?tm:tm*100/Math.abs(t0-f0),off=Math.min(45,0.4*span),dir=t0>=f0?1:-1;
+        const s2=Math.max(0,Math.min(tm,sm+dir*off));let j=1;while(j<Dm.length-1&&Dm[j]<s2)j++;
+        const w2=(s2-Dm[j-1])/((Dm[j]-Dm[j-1])||1);LX=path[j-1][0]+w2*(path[j][0]-path[j-1][0]);LY=path[j-1][1]+w2*(path[j][1]-path[j-1][1])}
+      out.b.push({r,h:hh,c:[+LY.toFixed(6),+LX.toFixed(6)],k:maj?kk:2})}}
   return out}
 let failN=0;
 let netHide=0;
