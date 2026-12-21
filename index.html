@@ -201,12 +201,6 @@ async function backupCell(k){const r=await fetch('st/'+k+'.json');if(r.status===
   for(const s of d.s)out.s.push([m(s[0])].concat(s.slice(1)));
   for(const b of d.b)out.b.push(Object.assign({},b,{r:m(b.r)}));
   return out}
-// Trial (Lagonda / Harrington Ave area): residential block numbers sit beside their street, not on it, so the map's street names stay clear
-const SIDE=[32.766,-97.368,32.784,-97.345];const inSide=(la,lo)=>la>=SIDE[0]&&la<=SIDE[2]&&lo>=SIDE[1]&&lo<=SIDE[3];
-function sideHtml(b){const s=`<span class="lbl a">${b.h}</span>`;if(b.t===undefined)return s;
-  let nx=-Math.sin(b.t),ny=Math.cos(b.t);if(Math.abs(ny)<0.2?nx<0:ny>0){nx=-nx;ny=-ny}
-  const W=String(b.h).length*6.2+8,H=16,d=Math.abs(nx)*W/2+Math.abs(ny)*H/2+4;
-  return `<span style="position:absolute;left:${(nx*d).toFixed(1)}px;top:${(ny*d).toFixed(1)}px">${s}</span>`}
 async function fetchCell(k){
   const [x,y]=k.split('_').map(Number),bb=cellBB(k,8192),env=[bb.getWest(),bb.getSouth(),bb.getEast(),bb.getNorth()].join(',');
   const feats=[];
@@ -228,14 +222,13 @@ async function fetchCell(k){
       const key=r+'|'+hh;if(LSEEN.has(key))continue;LSEEN.add(key);
       const u=t0===f0?0:(hh-f0)/(t0-f0),s=Math.max(0,Math.min(1,u))*tot;let i=1;while(i<D.length-1&&D[i]<s)i++;
       const w=(s-D[i-1])/((D[i]-D[i-1])||1),lx=path[i-1][0]+w*(path[i][0]-path[i-1][0]),ly=path[i-1][1]+w*(path[i][1]-path[i-1][1]);
-      let LY=ly,LX=lx,TT=null;
+      let LY=ly,LX=lx;
       if(!maj){/* slide the label ~45 m into its own block so it sits on its own street, clear of the cross street's label */
         const Dm=[0];for(let j=1;j<path.length;j++)Dm.push(Dm[j-1]+Math.hypot((path[j][0]-path[j-1][0])*93500,(path[j][1]-path[j-1][1])*110900));const tm=Dm[Dm.length-1]||1;
         const sm=Math.max(0,Math.min(1,u))*tm,span=t0===f0?tm:tm*100/Math.abs(t0-f0),off=Math.min(45,0.4*span),dir=t0>=f0?1:-1;
         const s2=Math.max(0,Math.min(tm,sm+dir*off));let j=1;while(j<Dm.length-1&&Dm[j]<s2)j++;
-        const w2=(s2-Dm[j-1])/((Dm[j]-Dm[j-1])||1);LX=path[j-1][0]+w2*(path[j][0]-path[j-1][0]);LY=path[j-1][1]+w2*(path[j][1]-path[j-1][1]);
-        if(inSide(LY,LX))TT=+Math.atan2(-(path[j][1]-path[j-1][1]),(path[j][0]-path[j-1][0])*0.841).toFixed(2)}
-      const B={r,h:hh,c:[+LY.toFixed(6),+LX.toFixed(6)],k:maj?kk:2};if(TT!==null)B.t=TT;out.b.push(B)}}
+        const w2=(s2-Dm[j-1])/((Dm[j]-Dm[j-1])||1);LX=path[j-1][0]+w2*(path[j][0]-path[j-1][0]);LY=path[j-1][1]+w2*(path[j][1]-path[j-1][1])}
+      out.b.push({r,h:hh,c:[+LY.toFixed(6),+LX.toFixed(6)],k:maj?kk:2})}}
   return out}
 let failN=0;
 let netHide=0;
@@ -263,7 +256,7 @@ function loadChunk(k){if(CHL[k])return CHL[k];
       if(kept.some(q=>Math.abs(q[0]-sp.lat)<0.0025&&Math.abs(q[1]-sp.lng)<0.003))continue;kept.push([sp.lat,sp.lng]);
       L.marker([sp.lat,sp.lng],{interactive:false,keyboard:false,icon:L.divIcon({className:'stn',html:`<span style="transform:translate(-50%,-50%) rotate(${sp.ang}deg)">${NAME[sp.r]}</span>`,iconSize:[0,0]})}).addTo(subG(subKey([sp.lat,sp.lng])).nm)}
     for(const b of d.b){const g=subG(subKey(b.c));
-      L.marker(b.c,{interactive:false,keyboard:false,icon:L.divIcon({className:b.k===2?'ares':b.k?'amid':'a1k',html:sideHtml(b),iconSize:[0,0]})}).addTo(b.k===2?g.res:g.maj)}
+      L.marker(b.c,{interactive:false,keyboard:false,icon:L.divIcon({className:b.k===2?'ares':b.k?'amid':'a1k',html:`<span class="lbl a">${b.h}</span>`,iconSize:[0,0]})}).addTo(b.k===2?g.res:g.maj)}
     syncLabels();clearTimeout(psT);psT=setTimeout(placeSigns,120);
   }).catch(e=>{console.warn('cell',k,e);delete CHL[k];netMsg(true)})}
 function loadAround(ll){const d=0.012;return Promise.all(cellsIn(L.latLngBounds([ll.lat-d,ll.lng-d*1.2],[ll.lat+d,ll.lng+d*1.2])).map(loadChunk))}
