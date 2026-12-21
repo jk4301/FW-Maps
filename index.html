@@ -285,13 +285,18 @@ function placeSigns(){
    const done=[...mapEl.querySelectorAll('.mm')].filter(vis).map(R).filter(r=>r.r>r.l);
    const fw=all.filter(e=>!e.classList.contains('a')&&vis(e)),st=all.filter(e=>e.classList.contains('a')&&vis(e));
    fw.sort((x,y)=>(y.classList.contains('k')?1:0)-(x.classList.contains('k')?1:0));
-   const place=(e,canMove)=>{const r=R(e);if(!(r.r>r.l))return;if(!done.some(o=>hit(r,o))){done.push(r);return}
+   const hp=[],vb2=map.getBounds().pad(0.1);
+   for(const s of SEGS){if(s.g||GRP[s.r]==='art')continue;let prev=null;
+     for(const q of s.p){if(!vb2.contains(q)){prev=null;continue}const c=map.latLngToContainerPoint(q),P=[c.x+mb.left,c.y+mb.top];
+       if(prev){const n=Math.ceil(Math.hypot(P[0]-prev[0],P[1]-prev[1])/4);for(let i=1;i<=n;i++)hp.push([prev[0]+(P[0]-prev[0])*i/n,prev[1]+(P[1]-prev[1])*i/n])}else hp.push(P);prev=P}}
+   const onHw=m=>hp.some(([x,y])=>x>m.l-7&&x<m.r+7&&y>m.t-7&&y<m.b+7);
+   const place=(e,canMove,avoidHw)=>{const r=R(e);if(!(r.r>r.l))return;const bad=m=>done.some(o=>hit(m,o))||(avoidHw&&onHw(m));if(!bad(r)){done.push(r);return}
      if(canMove){const w=r.r-r.l+3,hh=r.b-r.t+3;
-       for(const [dx,dy] of [[0,-hh],[0,hh],[-w,0],[w,0],[0,-2*hh],[0,2*hh]]){const m={l:r.l+dx,r:r.r+dx,t:r.t+dy,b:r.b+dy};
-         if(done.some(o=>hit(m,o)))continue;e.style.translate=dx+'px '+dy+'px';done.push(m);return}}
+       for(const [dx,dy] of [[0,-hh],[0,hh],[-w,0],[w,0],[0,-2*hh],[0,2*hh],[-w,-hh],[w,-hh],[-w,hh],[w,hh],[0,-3*hh],[0,3*hh],[-2*w,0],[2*w,0]]){const m={l:r.l+dx,r:r.r+dx,t:r.t+dy,b:r.b+dy};
+         if(bad(m))continue;e.style.translate=dx+'px '+dy+'px';done.push(m);return}}
      e.classList.add('cov')};
    for(const e of fw)place(e,!e.classList.contains('k'));
-   for(const e of st)place(e,true)}
+   for(const e of st)place(e,true,true)}
   const soft=[];
   for(const e of mapEl.querySelectorAll('.lbl,.mm'))if(vis(e)){const r=e.getBoundingClientRect();if(!r.width)continue;const o={l:r.left-mb.left,r:r.right-mb.left,t:r.top-mb.top,b:r.bottom-mb.top,e};
     const p=e.parentElement;if(e.classList.contains('lbl')&&(p.classList.contains('mid')||p.classList.contains('minor')||e.classList.contains('a')))soft.push(o);else obs.push(o)}
