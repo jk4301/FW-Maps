@@ -56,7 +56,7 @@ h1{font-size:clamp(22px,5vw,34px);line-height:1.05;margin:0 0 8px}
 <header>
 <h1>Fort Worth hundred blocks</h1>
 
-<button id="mmt" class="mmt" aria-pressed="true"><i aria-hidden="true">MM</i> Mile markers: On</button>
+<button id="mmt" class="mmt" aria-pressed="false"><i aria-hidden="true">MM</i> Mile markers: Off</button>
 <button id="loc" class="mmt loc" aria-pressed="false"><b aria-hidden="true"></b> My location</button>
 </header>
 <div class="mapbox">
@@ -128,7 +128,6 @@ const HWN={IH20:'IH-20',IH30:'IH-30',IH35W:'IH-35W',IH820:'IH-820',US287:'US 287
 const mmLayer=L.layerGroup();
 for(const k in MM)for(const [m,x,y] of MM[k]){const us=k.startsWith('US');
   L.marker([y,x],{interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:null,html:`<span class="mm"><small>${us?'RM':'MILE'}</small>${m}</span>`})}).addTo(mmLayer)}
-mmLayer.addTo(map);
 const mmt=document.getElementById('mmt');
 mmt.addEventListener('click',()=>{const on=mmt.getAttribute('aria-pressed')!=='true';mmt.setAttribute('aria-pressed',on);mmt.lastChild.textContent=' Mile markers: '+(on?'On':'Off');if(on)mmLayer.addTo(map);else mmLayer.remove();setTimeout(placeSigns,50)});
 function mileAt(k,ll){
