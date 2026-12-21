@@ -201,8 +201,6 @@ async function backupCell(k){const r=await fetch('st/'+k+'.json');if(r.status===
   for(const s of d.s)out.s.push([m(s[0])].concat(s.slice(1)));
   for(const b of d.b)out.b.push(Object.assign({},b,{r:m(b.r)}));
   return out}
-// Trial area (Ridglea / Camp Bowie West neighborhood): residential block labels slid into their own block
-const TRIAL=[32.712,-97.425,32.738,-97.388];const inTrial=(la,lo)=>la>=TRIAL[0]&&la<=TRIAL[2]&&lo>=TRIAL[1]&&lo<=TRIAL[3];
 async function fetchCell(k){
   const [x,y]=k.split('_').map(Number),bb=cellBB(k,8192),env=[bb.getWest(),bb.getSouth(),bb.getEast(),bb.getNorth()].join(',');
   const feats=[];
@@ -225,7 +223,7 @@ async function fetchCell(k){
       const u=t0===f0?0:(hh-f0)/(t0-f0),s=Math.max(0,Math.min(1,u))*tot;let i=1;while(i<D.length-1&&D[i]<s)i++;
       const w=(s-D[i-1])/((D[i]-D[i-1])||1),lx=path[i-1][0]+w*(path[i][0]-path[i-1][0]),ly=path[i-1][1]+w*(path[i][1]-path[i-1][1]);
       let LY=ly,LX=lx;
-      if(!maj&&inTrial(ly,lx)){/* trial: slide the label ~45 m into its own block so it sits on its own street, clear of the cross street's label */
+      if(!maj){/* slide the label ~45 m into its own block so it sits on its own street, clear of the cross street's label */
         const Dm=[0];for(let j=1;j<path.length;j++)Dm.push(Dm[j-1]+Math.hypot((path[j][0]-path[j-1][0])*93500,(path[j][1]-path[j-1][1])*110900));const tm=Dm[Dm.length-1]||1;
         const sm=Math.max(0,Math.min(1,u))*tm,span=t0===f0?tm:tm*100/Math.abs(t0-f0),off=Math.min(45,0.4*span),dir=t0>=f0?1:-1;
         const s2=Math.max(0,Math.min(tm,sm+dir*off));let j=1;while(j<Dm.length-1&&Dm[j]<s2)j++;
@@ -258,7 +256,7 @@ function loadChunk(k){if(CHL[k])return CHL[k];
       if(kept.some(q=>Math.abs(q[0]-sp.lat)<0.0025&&Math.abs(q[1]-sp.lng)<0.003))continue;kept.push([sp.lat,sp.lng]);
       L.marker([sp.lat,sp.lng],{interactive:false,keyboard:false,icon:L.divIcon({className:'stn',html:`<span style="transform:translate(-50%,-50%) rotate(${sp.ang}deg)">${NAME[sp.r]}</span>`,iconSize:[0,0]})}).addTo(subG(subKey([sp.lat,sp.lng])).nm)}
     for(const b of d.b){const g=subG(subKey(b.c));
-      L.marker(b.c,{interactive:false,keyboard:false,icon:L.divIcon({className:b.k===2?(inTrial(b.c[0],b.c[1])?'ares trl':'ares'):b.k?'amid':'a1k',html:`<span class="lbl a">${b.h}</span>`,iconSize:[0,0]})}).addTo(b.k===2?g.res:g.maj)}
+      L.marker(b.c,{interactive:false,keyboard:false,icon:L.divIcon({className:b.k===2?'ares':b.k?'amid':'a1k',html:`<span class="lbl a">${b.h}</span>`,iconSize:[0,0]})}).addTo(b.k===2?g.res:g.maj)}
     syncLabels();clearTimeout(psT);psT=setTimeout(placeSigns,120);
   }).catch(e=>{console.warn('cell',k,e);delete CHL[k];netMsg(true)})}
 function loadAround(ll){const d=0.012;return Promise.all(cellsIn(L.latLngBounds([ll.lat-d,ll.lng-d*1.2],[ll.lat+d,ll.lng+d*1.2])).map(loadChunk))}
@@ -328,7 +326,7 @@ function placeSigns(){
          if(bad(m))continue;e.style.translate=dx+'px '+dy+'px';done.push(m);return}}
      e.classList.add('cov')};
    for(const e of fw)place(e,!e.classList.contains('k'));
-   for(const e of st)place(e,!e.parentElement.classList.contains('trl'),true)}
+   for(const e of st)place(e,!e.parentElement.classList.contains('ares'),true)}
   const soft=[];
   for(const e of mapEl.querySelectorAll('.lbl,.mm'))if(vis(e)){const r=e.getBoundingClientRect();if(!r.width)continue;const o={l:r.left-mb.left,r:r.right-mb.left,t:r.top-mb.top,b:r.bottom-mb.top,e};
     const p=e.parentElement;if(e.classList.contains('lbl')&&(p.classList.contains('mid')||p.classList.contains('minor')||e.classList.contains('a')))soft.push(o);else obs.push(o)}
