@@ -1,3 +1,5 @@
 Source: Fort Worth City Code 22-86, 2026 S-20 supplement (last amended Ord. 28428-04-2026, passed 4-28-2026), transcribed 2026-12-20
 
 Chisholm Trail Parkway (route CTP), from the 22-86 freeway table: Forest Park Blvd to University Dr (2000-2249) 50; University Dr to Arborlawn Dr (2250-3499) 60; Arborlawn Dr to Altamesa Blvd (3500-7099) 65; Altamesa Blvd to south city limits (7100-11999) 70. The table's two 3000-5300 rows (IH 30 to University Blvd 50; University Blvd to Arborlawn Dr 60) use block numbers that don't match the city's parkway data, so they are applied by their described extent: IH 30 to Forest Park (1800-1999) 50, and University to Arborlawn already 60.
+
+Airport Fwy / SH 121 (route A121), from the 22-86 tables: main lanes 2100-4800 (1,874 ft west of N Sylvania Ave to Maxine St, Haltom City limits) 65; north frontage road 2600-4700 (N Sylvania Ave to Oakview St) 40; south frontage road 2600-4900 (N Sylvania Ave to Wheeler St) 40. Ranges are applied through the end of the last listed hundred block.
