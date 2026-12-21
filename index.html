@@ -201,9 +201,7 @@ async function backupCell(k){const r=await fetch('st/'+k+'.json');if(r.status===
   for(const s of d.s)out.s.push([m(s[0])].concat(s.slice(1)));
   for(const b of d.b)out.b.push(Object.assign({},b,{r:m(b.r)}));
   return out}
-// Trial (Lagonda / Harrington Ave area): residential block numbers show from zoom 17, a bit smaller,
-// centered on their block and just below (or right of) the street so the map's street names stay clear
-const SIDE=[32.766,-97.368,32.784,-97.345];const inSide=(la,lo)=>la>=SIDE[0]&&la<=SIDE[2]&&lo>=SIDE[1]&&lo<=SIDE[3];
+// Residential block numbers: shown from zoom 17, slightly smaller, centered on their block just below (or right of) the street
 function sideHtml(b){const s=`<span class="lbl a">${b.h}</span>`;if(b.t===undefined)return s;
   let nx=-Math.sin(b.t),ny=Math.cos(b.t);if(Math.abs(ny)<0.2?nx<0:ny<0){nx=-nx;ny=-ny}
   const W=String(b.h).length*5.6+8,H=14,d=Math.abs(nx)*W/2+Math.abs(ny)*H/2+2;
@@ -229,7 +227,7 @@ async function fetchCell(k){
       const key=r+'|'+hh;if(LSEEN.has(key))continue;LSEEN.add(key);
       const u=t0===f0?0:(hh-f0)/(t0-f0),s=Math.max(0,Math.min(1,u))*tot;let i=1;while(i<D.length-1&&D[i]<s)i++;
       const w=(s-D[i-1])/((D[i]-D[i-1])||1),lx=path[i-1][0]+w*(path[i][0]-path[i-1][0]),ly=path[i-1][1]+w*(path[i][1]-path[i-1][1]);
-      let LY=ly,LX=lx,TT=null;const TRS=inSide(ly,lx);
+      let LY=ly,LX=lx,TT=null;const TRS=!maj;
       if(!maj){/* slide the label ~45 m into its own block so it sits on its own street, clear of the cross street's label */
         const Dm=[0];for(let j=1;j<path.length;j++)Dm.push(Dm[j-1]+Math.hypot((path[j][0]-path[j-1][0])*93500,(path[j][1]-path[j-1][1])*110900));const tm=Dm[Dm.length-1]||1;
         const sm=Math.max(0,Math.min(1,u))*tm,span=t0===f0?tm:tm*100/Math.abs(t0-f0),off=TRS?0.5*span:Math.min(45,0.4*span),dir=t0>=f0?1:-1;
