@@ -373,18 +373,21 @@ function setRoute(r,refit){
 }
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-document.getElementById('lists').innerHTML=Object.keys(NAME).filter(r=>GRP[r]!=='art'&&BL.some(b=>b.r===r)).map(r=>{
-  const rows=BL.filter(b=>b.r===r);
-  return `<details><summary>${NAME[r]} · ${rows[0].h}–${rows[rows.length-1].h+99}</summary><div class="list">${rows.map(b=>`<button class="row" data-r="${r}" data-h="${b.h}"><b>${b.h}</b><span>${esc(X[r][b.h]||'')}</span></button>`).join('')}</div></details>`;
+const LISTR=['N','S','W','E','F','G','H','T','K','W20','W30','E30','N35','D35','S35'].filter(r=>NAME[r]&&X[r]);
+function blockAt(r,h){const I=BIDX[r]||{};if(I[h])return I[h];let best=null;for(const k in I)if(!best||Math.abs(k-h)<Math.abs(best.h-h))best=I[k];return best}
+const listRows=r=>Object.keys(X[r]).map(Number).filter(h=>X[r][h]&&blockAt(r,h)).sort((a,b)=>a-b);
+document.getElementById('lists').innerHTML=LISTR.filter(r=>listRows(r).length).map(r=>{
+  const rows=listRows(r);
+  return `<details><summary>${NAME[r]} · ${rows.length} cross streets</summary><div class="list">${rows.map(h=>`<button class="row" data-r="${r}" data-h="${h}"><b>${h}</b><span>${esc(X[r][h])}</span></button>`).join('')}</div></details>`;
 }).join('');
 document.getElementById('lists').addEventListener('click',e=>{
   const row=e.target.closest('.row');if(!row)return;
-  const b=BL.find(z=>z.r===row.dataset.r&&z.h===+row.dataset.h);
-  if(!inR(b.r))setRoute(GRP[b.r],false);
-  show(b.r,b.h,b.c,0);map.stop();map.setView(b.c,15.5,{animate:false});
+  const r=row.dataset.r,h=+row.dataset.h,b=blockAt(r,h);
+  if(!inR(r))setRoute(GRP[r],false);
+  show(r,h,b.c,0);map.stop();map.setView(b.c,15.5,{animate:false});
   document.querySelector('.mapbox').scrollIntoView({behavior:'smooth',block:'start'});
 });
-if(0)addEventListener('claude:export',e=>e.detail.setRows('#lists',BL.map(b=>({Road:NAME[b.r],Block:b.h,'Cross street':X[b.r][b.h]||''}))));
+addEventListener('claude:export',e=>e.detail.setRows('#lists',LISTR.flatMap(r=>listRows(r).map(h=>({Road:NAME[r],Block:h,'Cross street':X[r][h]})))));
 }
 </script>
 </body>
