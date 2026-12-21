@@ -202,7 +202,7 @@ async function backupCell(k){const r=await fetch('st/'+k+'.json');if(r.status===
   for(const b of d.b)out.b.push(Object.assign({},b,{r:m(b.r)}));
   return out}
 // Trial (Lagonda / Harrington Ave area): residential block numbers show from zoom 17, a bit smaller,
-// ~25 m into their block and just below (or right of) the street so the map's street names stay clear
+// centered on their block and just below (or right of) the street so the map's street names stay clear
 const SIDE=[32.766,-97.368,32.784,-97.345];const inSide=(la,lo)=>la>=SIDE[0]&&la<=SIDE[2]&&lo>=SIDE[1]&&lo<=SIDE[3];
 function sideHtml(b){const s=`<span class="lbl a">${b.h}</span>`;if(b.t===undefined)return s;
   let nx=-Math.sin(b.t),ny=Math.cos(b.t);if(Math.abs(ny)<0.2?nx<0:ny<0){nx=-nx;ny=-ny}
@@ -232,7 +232,7 @@ async function fetchCell(k){
       let LY=ly,LX=lx,TT=null;const TRS=inSide(ly,lx);
       if(!maj){/* slide the label ~45 m into its own block so it sits on its own street, clear of the cross street's label */
         const Dm=[0];for(let j=1;j<path.length;j++)Dm.push(Dm[j-1]+Math.hypot((path[j][0]-path[j-1][0])*93500,(path[j][1]-path[j-1][1])*110900));const tm=Dm[Dm.length-1]||1;
-        const sm=Math.max(0,Math.min(1,u))*tm,span=t0===f0?tm:tm*100/Math.abs(t0-f0),off=Math.min(TRS?25:45,0.4*span),dir=t0>=f0?1:-1;
+        const sm=Math.max(0,Math.min(1,u))*tm,span=t0===f0?tm:tm*100/Math.abs(t0-f0),off=TRS?0.5*span:Math.min(45,0.4*span),dir=t0>=f0?1:-1;
         const s2=Math.max(0,Math.min(tm,sm+dir*off));let j=1;while(j<Dm.length-1&&Dm[j]<s2)j++;
         const w2=(s2-Dm[j-1])/((Dm[j]-Dm[j-1])||1);LX=path[j-1][0]+w2*(path[j][0]-path[j-1][0]);LY=path[j-1][1]+w2*(path[j][1]-path[j-1][1]);
         if(TRS)TT=+Math.atan2(-(path[j][1]-path[j-1][1]),(path[j][0]-path[j-1][0])*0.841).toFixed(2)}
