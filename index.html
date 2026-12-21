@@ -187,7 +187,20 @@ async function q1(lay,where,env,off){
   const p=new URLSearchParams({where,geometry:env,geometryType:'esriGeometryEnvelope',inSR:'4326',spatialRel:'esriSpatialRelIntersects',
     outFields:'OBJECTID,PREFIX,STREET_NAME,STREET_TYPE,SUFFIX,CLASS,R_F_ADD,R_T_ADD,L_F_ADD,L_T_ADD,COMM_L,COMM_R',returnGeometry:'true',outSR:'4326',geometryPrecision:'5',
     orderByFields:'OBJECTID',resultOffset:String(off),resultRecordCount:'2000',f:'json'});
-  const r=await fetch(BASE+lay+'/query?'+p);if(!r.ok)throw new Error('http '+r.status);const d=await r.json();if(d.error)throw new Error(d.error.message);return d}
+  let err;
+  for(const wait of [0,1500,3000]){if(wait)await new Promise(s=>setTimeout(s,wait));
+    try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),8000);
+      const r=await fetch(BASE+lay+'/query?'+p,{signal:ac.signal});clearTimeout(tm);
+      if(!r.ok)throw new Error('http '+r.status);const d=await r.json();if(d.error)throw new Error(d.error.message);return d}
+    catch(e){err=e}}
+  throw err}
+/* saved copy of every street's block numbers (same data as the Claude version, December 20, 2026), used only when the city server doesn't answer */
+async function backupCell(k){const r=await fetch('st/'+k+'.json');if(r.status===404)return {n:{},s:[],b:[]};if(!r.ok)throw new Error('backup http '+r.status);
+  const d=await r.json(),out={n:{},s:[],b:[]},m=c=>'S:'+d.n[c];
+  for(const c in d.n)out.n[m(c)]=d.n[c];
+  for(const s of d.s)out.s.push([m(s[0])].concat(s.slice(1)));
+  for(const b of d.b)out.b.push(Object.assign({},b,{r:m(b.r)}));
+  return out}
 async function fetchCell(k){
   const [x,y]=k.split('_').map(Number),bb=cellBB(k,8192),env=[bb.getWest(),bb.getSouth(),bb.getEast(),bb.getNorth()].join(',');
   const feats=[];
@@ -212,10 +225,21 @@ async function fetchCell(k){
       out.b.push({r,h:hh,c:[+ly.toFixed(6),+lx.toFixed(6)],k:maj?kk:2})}}
   return out}
 let failN=0;
-function netMsg(on){let e=document.getElementById('netmsg');if(!e){e=document.createElement('div');e.id='netmsg';e.style.cssText='position:absolute;left:10px;top:10px;z-index:600;background:#b3261e;color:#fff;border-radius:10px;padding:6px 10px;font:600 13px Manrope,sans-serif;max-width:70%';document.querySelector('.mapbox').appendChild(e)}
-  e.textContent="Street numbers couldn't load from the City of Fort Worth map server. Move the map to try again.";e.style.display=on?'block':'none'}
+let netHide=0;
+function netMsg(on){let e=document.getElementById('netmsg');
+  if(!e){e=document.createElement('div');e.id='netmsg';e.setAttribute('role','status');
+    e.style.cssText='position:absolute;left:52px;right:10px;top:10px;z-index:1100;color:#fff;border-radius:10px;padding:8px 38px 8px 12px;font:600 13px/1.35 Manrope,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.3)';
+    e.innerHTML='<span></span><button type="button" aria-label="Close" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);width:28px;height:28px;border:0;border-radius:50%;background:rgba(255,255,255,.25);color:#fff;font:700 16px/28px Manrope,sans-serif;cursor:pointer;padding:0">\u00d7</button>';
+    e.querySelector('button').addEventListener('click',ev=>{ev.stopPropagation();e.style.display='none';netHide=Date.now()});
+    L.DomEvent.disableClickPropagation(e);document.getElementById('map').appendChild(e)}
+  if(!on){if(e.dataset.kind!=='backup')e.style.display='none';return}
+  if(Date.now()-netHide<120000&&e.dataset.kind===String(on))return;
+  e.dataset.kind=String(on);
+  e.style.background=on==='backup'?'#8a5a00':'#b3261e';
+  e.querySelector('span').textContent=on==='backup'?"The City of Fort Worth map server isn't answering, so street numbers are coming from the map's saved copy (December 20, 2026). Reload later for live data.":"Street numbers couldn't load from the City of Fort Worth map server or the saved copy. Move the map to try again.";
+  e.style.display='block'}
 function loadChunk(k){if(CHL[k])return CHL[k];
-  return CHL[k]=fetchCell(k).then(d=>{netMsg(false);
+  return CHL[k]=fetchCell(k).then(d=>{netMsg(false);return d},e=>{console.warn('cell',k,e);return backupCell(k).then(d=>{netMsg('backup');return d})}).then(d=>{
     for(const c in d.n){NAME[c]=d.n[c];GRP[c]='art'}
     const spots={};
     for(const [r,c,fl,rf,rt,lf,lt,mi] of d.s){const p=[];for(let i=0;i<fl.length;i+=2)p.push([fl[i],fl[i+1]]);
