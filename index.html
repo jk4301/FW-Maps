@@ -378,7 +378,7 @@ function blockAt(r,h){const I=BIDX[r]||{};if(I[h])return I[h];let best=null;for(
 const listRows=r=>Object.keys(X[r]).map(Number).filter(h=>X[r][h]&&blockAt(r,h)).sort((a,b)=>a-b);
 document.getElementById('lists').innerHTML=LISTR.filter(r=>listRows(r).length).map(r=>{
   const rows=listRows(r);
-  return `<details><summary>${NAME[r]} · ${rows.length} cross streets</summary><div class="list">${rows.map(h=>`<button class="row" data-r="${r}" data-h="${h}"><b>${h}</b><span>${esc(X[r][h])}</span></button>`).join('')}</div></details>`;
+  return `<details><summary>${NAME[r]}</summary><div class="list">${rows.map(h=>`<button class="row" data-r="${r}" data-h="${h}"><b>${h}</b><span>${esc(X[r][h])}</span></button>`).join('')}</div></details>`;
 }).join('');
 document.getElementById('lists').addEventListener('click',e=>{
   const row=e.target.closest('.row');if(!row)return;
