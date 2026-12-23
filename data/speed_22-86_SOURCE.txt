@@ -3,3 +3,15 @@ Source: Fort Worth City Code 22-86, 2026 S-20 supplement (last amended Ord. 2842
 Chisholm Trail Parkway (route CTP), from the 22-86 freeway table: Forest Park Blvd to University Dr (2000-2249) 50; University Dr to Arborlawn Dr (2250-3499) 60; Arborlawn Dr to Altamesa Blvd (3500-7099) 65; Altamesa Blvd to south city limits (7100-11999) 70. The table's two 3000-5300 rows (IH 30 to University Blvd 50; University Blvd to Arborlawn Dr 60) use block numbers that don't match the city's parkway data, so they are applied by their described extent: IH 30 to Forest Park (1800-1999) 50, and University to Arborlawn already 60.
 
 Airport Fwy / SH 121 (route A121), from the 22-86 tables: main lanes 2100-4800 (1,874 ft west of N Sylvania Ave to Maxine St, Haltom City limits) 65; north frontage road 2600-4700 (N Sylvania Ave to Oakview St) 40; south frontage road 2600-4900 (N Sylvania Ave to Wheeler St) 40. Ranges are applied through the end of the last listed hundred block.
+
+Added December 23, 2026 (review). Rows from the 22-86 freeway and frontage tables for highways that had no built-in route; the page loads these highways live from the city street data (see HWY and SPD.st / SPD.af in index.html):
+- SH 170 / Alliance Gateway Fwy 2400-5600: 70; frontage 2500-3600 and 4100-5600: 55
+- SH 183 13400-16000: 60; frontage 13600-15000: 40
+- Southwest Blvd (SH 183): Piedmont Rd to Culver Ave (4350-4800) 45; Culver Ave to W Vickery Blvd (4800-7000) 60; SW Loop 820 to W Vickery Blvd 60, applied to the city's "State Hwy 183" blocks 5300-7099; frontage 4500-5900: 45
+- SH 360 3500-4900: 60
+- SH 114: the table lists overlapping limits (1100-1300 at 55 and 70; 1300-2000 at 45 and 55), so the card shows both; otherwise 55. The 3700-2900 row (60) is east of IH-35W and is not applied.
+- Spur 280: 400-700 30; 800-1300 45
+- US 377 / Benbrook Hwy: 3700-4100 35; 4100-4900 45; 5400-5500 45; 11600-12300 65
+- FM 157: 3300-3600 50; 3700-4000 45
+- Not applied: the "State Highway 183 Frontage Roads" 3600-5000 row (40), whose description and blocks fit SH 360.
+Spelling matches added: California Pkwy N/S, Clear Spring Dr, Riverbend Rd, Water Mill Dr, Oak Hill Rd, South Hills Ave (school zone).
