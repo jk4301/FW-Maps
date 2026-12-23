@@ -446,21 +446,21 @@ function locMsg(msg){document.getElementById('read').classList.remove('gone');rb
 function locStop(msg){if(locW!==null)navigator.geolocation.clearWatch(locW);locW=null;goPending=false;follow=false;if(meDot){meDot.remove();meAcc.remove();meDot=meAcc=null;meLL=null}
   locBtn.setAttribute('aria-pressed','false');locBtn.lastChild.textContent=' My location';if(msg)locMsg(msg)}
 async function locRead(){if(!meLL)return;lastFix=meLL;await loadAround(meLL);const n=nearest(meLL);if(!n)return;show(n.r,n.addr,n.q,map.distance(meLL,n.q),n.g,n);rs.textContent+=` · from your location (±${Math.round(meAccV)} m)`}
-function locGo(){map.setView(meLL,Math.max(map.getZoom(),16),{animate:true});follow=true;locRead()}
+function locGo(){map.setView(meLL,Math.max(map.getZoom(),16),{animate:true});locRead()}
+/* My location: one reading per tap. The dot is placed (or moved) and the map zooms to it; nothing updates until the next tap. */
 function locFix(p){meLL=L.latLng(p.coords.latitude,p.coords.longitude);meAccV=p.coords.accuracy||0;
   if(!meDot){meAcc=L.circle(meLL,{radius:meAccV,color:'#1a73e8',weight:1,opacity:.5,fillColor:'#1a73e8',fillOpacity:.12,interactive:false}).addTo(map);
     meDot=L.marker(meLL,{interactive:false,keyboard:false,zIndexOffset:2000,icon:L.divIcon({className:'',html:'<div class="me"></div>',iconSize:[0,0]})}).addTo(map)}
-  else{meDot.setLatLng(meLL);meAcc.setLatLng(meLL).setRadius(meAccV)}
-  locBtn.setAttribute('aria-pressed','true');locBtn.lastChild.textContent=' My location';
-  if(goPending){goPending=false;locGo();return}
-  if(follow&&!(lastFix&&map.distance(lastFix,meLL)<15))locRead()}
+  else{meDot.setLatLng(meLL);meAcc.setLatLng(meLL).setRadius(meAccV)}}
+let locBusy=false;
 locBtn.addEventListener('click',()=>{
-  if(meLL){locGo();return}
   if(!navigator.geolocation){locStop('This browser cannot share your location. Try opening the map in Safari or Chrome.');return}
-  goPending=true;locBtn.lastChild.textContent=' Finding you…';
-  if(locW!==null)return;
-  try{locW=navigator.geolocation.watchPosition(locFix,e=>{if(e.code!==1&&meDot)return;locStop(e.code===1?'Location permission is off or blocked here. Allow location for this site in your browser, and for your browser in your phone settings.':'Could not get your location. Check that Location Services are on and try again.')},{enableHighAccuracy:true,maximumAge:5000,timeout:20000})}
-  catch(e){locStop('Location is blocked here. Try opening the map in Safari or Chrome.')}});
+  if(locBusy)return;locBusy=true;locBtn.lastChild.textContent=' Finding you…';
+  const done=()=>{locBusy=false;locBtn.lastChild.textContent=' My location'};
+  try{navigator.geolocation.getCurrentPosition(p=>{done();locFix(p);locGo()},
+    e=>{done();const m=e.code===1?'Location permission is off or blocked here. Allow location for this site in your browser, and for your browser in your phone settings.':'Could not get your location. Check that Location Services are on and try again.';
+      if(e.code===1||!meDot)locStop(m);else locMsg(m)},{enableHighAccuracy:true,maximumAge:0,timeout:20000})}
+  catch(e){done();locStop('Location is blocked here. Try opening the map in Safari or Chrome.')}});
 map.on('dragstart',()=>{follow=false});
 map.on('click',async e=>{follow=false;await loadAround(e.latlng);const n=nearest(e.latlng);if(!n)return;show(n.r,n.addr,n.q,map.distance(e.latlng,n.q),n.g,n);if(map.getZoom()<15)map.setView(n.q,15)});
 function setRoute(r,refit){
