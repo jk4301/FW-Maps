@@ -3,91 +3,136 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Fort Worth Address Map</title>
+<title>Fort Worth Address &amp; Block Reference</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" integrity="sha512-Zcn6bjR/8RZbLEpLIeOwNtzREBAJnUKESxces60Mpoj+2okopSAcSUIUOseddDm0cxnGQzxIR7vJgsLZbdLE3w==" crossorigin="anonymous" referrerpolicy="no-referrer">
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#eef1f4);--mute:light-dark(#55606b,#a3adb7);--line:light-dark(#dde2e7,#2a323a);--y:#ffd84a;--card:light-dark(#f4f6f8,#182027)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* Field-reference theme: light panels, navy headings, muted blue for controls, amber only for cautions */
+:root{color-scheme:light;--font:"Segoe UI",Arial,"Helvetica Neue",Helvetica,sans-serif;--navy:#1b2a3d;--ink:#1d2733;--mute:#4a5563;--bg:#eef0f3;--panel:#fff;--alt:#f3f5f7;--line:#b4bcc6;--edge:#828d99;--blue:#2f618f;--caut-bg:#fff3d1;--caut-line:#b06a00;--caut-ink:#5a3700;--bar:56px;--peek:42px}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
-button{font:600 15px Manrope,sans-serif;min-height:44px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:0 14px;cursor:pointer}
-button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--font);overflow-x:clip}
+button{font:600 14px var(--font);cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <style>
-header{padding:10px 14px 8px}
-h1{font-size:clamp(22px,5vw,34px);line-height:1.05;margin:0 0 8px}
-.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
-.chips button{flex:none;border-radius:22px}
-.chips button[aria-pressed=true]{background:#101418;color:#fff;border-color:#101418}
-.mapbox{position:relative;height:72dvh;min-height:420px;border-block:1px solid var(--line)}
+.bar{min-height:var(--bar);background:var(--navy);color:#fff;display:flex;align-items:center;gap:10px;padding:4px 12px}
+.ttl{flex:1}
+h1{font-size:17px;line-height:1.2;margin:0;font-weight:600}
+.ttl p{margin:1px 0 0;font-size:12px;line-height:1.3;color:#cbd4de}
+.tb{flex:none;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:1px solid #8494a6;border-radius:3px;background:transparent;color:#fff}
+.tb svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tb .st{min-width:27px;font-size:12px;font-weight:700;text-align:center;padding:2px 5px;border:1px solid #8494a6;border-radius:2px}.tb .st:empty{display:none}
+.tb.on{background:#3a6b99;border-color:#fff;box-shadow:inset 0 -3px 0 #fff}.tb.on .st{background:#fff;color:var(--navy);border-color:#fff}
+.bar :focus-visible{outline-color:#fff}
+@media (hover:hover){.tb:not(.on):hover{background:#2c3f57}}
+@media (max-width:640px){:root{--bar:60px}h1{font-size:15px}.ttl p{font-size:11.5px}.bar{gap:6px;padding:4px 6px 4px 10px}
+  .tb{display:grid;grid-template-columns:auto auto;justify-content:center;align-content:center;gap:1px 5px;min-height:48px;padding:2px 6px;min-width:78px}
+  .tb .tx{grid-row:2;grid-column:1/3;font-size:11.5px;line-height:1.2;text-align:center}.tb .st{font-size:11px;padding:0 4px;line-height:15px}.tb .st:empty+.tx{grid-column:1/3}.tb svg{height:18px}#loc:has(.st:empty) svg{grid-column:1/3;justify-self:center}}
+.mapbox{position:relative;height:calc(100dvh - var(--bar) - var(--peek));min-height:320px;border-bottom:1px solid var(--edge)}
 #map{position:absolute;inset:0;background:#e4e4e4}
-.read{position:absolute;left:10px;right:10px;bottom:12px;z-index:500;background:var(--y);color:#101418;border-radius:14px;padding:10px 12px 10px 14px;display:flex;gap:10px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.25);max-width:520px}
-.read div{flex:1}
-.read b{display:block;font-size:20px;line-height:1.15}
-.read span{font-size:13px}
-.stn span{position:absolute;white-space:nowrap;font:600 10px/1 Manrope,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#6b6b6b;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff;pointer-events:none}
-.hide-amid .amid{display:none}.lbl.cov{visibility:hidden}.hide-a1k .a1k{display:none}.leaflet-tile-pane img.leaflet-tile{filter:contrast(1.12)}.hide-ares .ares{display:none}.hide-trs .trs{display:none}.trs .lbl.a{font-size:9px;padding:1px 2.5px}.ares .lbl.a{border-color:#8a8f98;color:#3d434b;font-size:10px;padding:2px 3px}
-.legend .lpk{display:inline-block;width:16px;height:12px;vertical-align:middle;margin:0 9px 0 3px;border:1px solid #e06e6e;background:repeating-linear-gradient(-45deg,transparent 0 3px,#eb5a5a 3px 4px)}
-.read{padding-right:44px!important}.read.gone{display:none}.rx{position:absolute;top:6px;right:6px;width:30px;height:30px;border-radius:50%;border:none;background:rgba(0,0,0,.12);color:#101418;font:700 20px/30px sans-serif;padding:0;cursor:pointer;z-index:2}
-.lbl.a{background:#fff;border:1.5px solid #5a3e9b;color:#3b2470;font-size:11px}
-.lbl{background:#ffd84a;color:#101418;border:1px solid #101418;border-radius:4px;font:700 12px/1 Manrope,sans-serif;padding:3px 4px;white-space:nowrap;transform:translate(-50%,-50%);display:inline-block}
-.lbl.k{background:#101418;color:#ffd84a}
+#map:focus-visible{outline-offset:-3px}
+/* information panel */
+.read{position:absolute;left:8px;bottom:26px;width:min(400px,calc(100% - 16px));max-height:calc(100% - 90px);overflow:auto;z-index:1000;background:var(--panel);color:var(--ink);border:1px solid var(--edge);border-radius:3px;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.read.gone{display:none}
+.rh{display:flex;align-items:center;background:var(--navy);color:#fff;position:sticky;top:0}
+.rh h2{flex:1;margin:0;padding:8px 4px 8px 10px;font-size:18px;line-height:1.2;font-weight:700}
+.rx{flex:none;align-self:stretch;width:44px;min-height:40px;border:0;background:transparent;color:#fff;font:400 22px/1 var(--font);padding:0}
+.rx:focus-visible{outline-color:#fff;outline-offset:-4px}
+@media (hover:hover){.rx:hover{background:#2c3f57}}
+.read dl{margin:0}.read dl>div{display:grid;grid-template-columns:124px 1fr;border-top:1px solid #d3d9df}
+.read dl>div:first-child{border-top:0}
+.read dl>div[hidden],#rs:empty{display:none}
+.read dt{padding:5px 6px 5px 10px;background:var(--alt);color:var(--mute);font-size:13px;line-height:1.35;font-weight:600}
+.read dd{margin:0;padding:5px 10px;font-size:14px;line-height:1.35;font-weight:600}
+.read dd span{display:block}.read dd small{display:block;font-size:12.5px;font-weight:400;color:var(--mute)}
+.read dd span+span{margin-top:3px}
+.read .pair dd{display:flex;flex-wrap:wrap;gap:0 14px}.read .pair dd span+span{margin:0}
+.read .caut dt,.read .caut dd{background:var(--caut-bg);color:var(--caut-ink)}.read .caut dd small{color:var(--caut-ink)}
+.read .caut dt{box-shadow:inset 4px 0 0 var(--caut-line)}
+.read .caut dt::before{content:"\26A0\FE0E";margin-right:4px}
+#rs{margin:0;padding:8px 10px;font-size:14px}
+.stn span{position:absolute;white-space:nowrap;font:600 10px/1 var(--font);letter-spacing:.06em;text-transform:uppercase;color:#5c5c5c;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff;pointer-events:none}
+.hide-amid .amid{display:none}.lbl.cov{visibility:hidden}.hide-a1k .a1k{display:none}.leaflet-tile-pane img.leaflet-tile{filter:contrast(1.12)}.hide-ares .ares{display:none}.hide-trs .trs{display:none}
+/* map labels: one shape for all; navy = 500s and 1000s on freeways, light yellow = other freeway hundreds, white = streets */
+/* --w: number width, fixed so a label is the same size on every device and the crowding rule gives the same result */
+.lbl{background:#ffe88c;color:#101418;border:1px solid #101418;border-radius:2px;font:700 12px/1 var(--font);padding:3px 0;width:calc(var(--w)*1em + 10px);text-align:center;white-space:nowrap;transform:translate(-50%,-50%);display:inline-block}
+.lbl.k{background:var(--navy);color:#fff;border-color:var(--navy)}
+.lbl.a{background:#fff;border:1px solid #47586b;color:var(--navy);font-size:11px}
+.ares .lbl.a{border-color:#7d8793;color:#3d434b;font-size:10px;padding:2px 0;width:calc(var(--w)*1em + 8px)}
 .hide-minor .minor{display:none}.hide-low .lbl,.hide-low .rn{display:none!important}.hide-minor .minor.force,.hide-mid .mid.force{display:block}
-.rn{display:inline-block;transform:translate(-50%,-50%) rotate(var(--a));color:#163f9a;font:800 11px/1 Manrope,sans-serif;letter-spacing:.03em;white-space:nowrap;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff,0 0 3px #fff,0 0 4px #fff;pointer-events:none}
+.rn{display:inline-block;transform:translate(-50%,-50%) rotate(var(--a));color:#163f7a;font:700 11px/1 var(--font);letter-spacing:.03em;white-space:nowrap;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff,0 0 3px #fff,0 0 4px #fff;pointer-events:none}
 .rn.off{visibility:hidden}
-
-.legend{position:absolute;top:10px;right:10px;z-index:500;background:rgba(255,255,255,.94);color:#101418;border-radius:10px;padding:8px 10px;font:600 13px/1.3 Manrope,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.2)}
-.legend i{display:inline-block;width:22px;height:0;border-top:4px solid #c8006e;vertical-align:middle;margin-right:6px}
-.legend u{display:inline-block;width:16px;height:12px;background:repeating-linear-gradient(-45deg,rgba(70,70,70,.12) 0 3px,rgba(60,60,60,.6) 3px 5px);vertical-align:middle;margin:0 9px 0 3px;text-decoration:none}.hide-mid .mid{display:none}
-.leaflet-container{font-family:Manrope,sans-serif}
-.mmt{margin-top:8px;border-radius:22px;display:inline-flex;align-items:center;gap:8px}
-.mmt i{font-style:normal;background:#0b6b3a;color:#fff;border:2px solid #fff;outline:1px solid #0b6b3a;border-radius:4px;font:800 11px/1 Manrope,sans-serif;padding:3px 5px}
-.mmt{margin-right:6px}.loc b{width:14px;height:14px;border-radius:50%;background:#1a73e8;border:2px solid #fff;outline:1px solid #1a73e8}.loc[aria-pressed=false] b{background:#9aa;outline-color:#9aa}.loc[aria-pressed=false]{opacity:.75}.me{width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25),0 1px 4px rgba(0,0,0,.4)}
-.mmt[aria-pressed=false]{opacity:.75}.mmt[aria-pressed=false] i{background:#9aa;outline-color:#9aa}
-.mm{display:inline-block;transform:translate(-50%,-50%);background:#0b6b3a;color:#fff;border:2px solid #fff;border-radius:5px;font:800 12px/1.05 Manrope,sans-serif;padding:3px 5px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.4);white-space:nowrap}
+.hide-mid .mid{display:none}
+.mm{display:inline-block;transform:translate(-50%,-50%);background:#0b5a32;color:#fff;border:1px solid #fff;outline:1px solid #0b5a32;border-radius:2px;font:700 12px/1.05 var(--font);width:calc(max(21.7px,var(--w)*1em) + 14px);padding:4px 0;text-align:center;white-space:nowrap}
 .mm small{display:block;font-size:9px;font-weight:700;letter-spacing:.04em}
-.hide-low .mm small{display:none}.hide-low .mm{font-size:10px;padding:2px 4px}
-#rsp{display:block;font-weight:700;color:#7a1f00;margin:0 0 3px}#rsp:empty{display:none}#rm{display:block;font-weight:800;color:#0b4d2b;margin:2px 0 3px}
+.hide-low .mm small{display:none}.hide-low .mm{font-size:10px;padding:3px 0;width:calc(var(--w)*1em + 12px)}
+.me{width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25),0 1px 4px rgba(0,0,0,.4)}
+.legend{position:absolute;top:8px;right:8px;z-index:500;background:#fff;color:var(--ink);border:1px solid var(--edge);border-radius:2px;padding:4px 8px;font:12px/1.35 var(--font)}
+.legend u{display:inline-block;width:18px;height:12px;background:repeating-linear-gradient(-45deg,rgba(70,70,70,.12) 0 3px,rgba(60,60,60,.6) 3px 5px);border:1px solid #777;vertical-align:-1px;margin-right:6px}
+.leaflet-container{font-family:var(--font)}
+.leaflet-container .leaflet-bar{border:1px solid var(--edge);border-radius:3px;box-shadow:none;background-clip:border-box}
+.leaflet-container .leaflet-bar a{width:40px;height:40px;line-height:38px;font:400 22px/38px var(--font);color:var(--navy);border-radius:0;border-bottom-color:var(--line)}
+.leaflet-container .leaflet-bar a.leaflet-disabled{color:#767676}
+.leaflet-container .leaflet-bar a:focus-visible{outline-offset:-3px}
+.leaflet-container .leaflet-control-zoom{margin:8px 0 0 8px}
+.leaflet-container .leaflet-control-attribution{background:rgba(255,255,255,.92);color:#333;font-size:11px}
+#netmsg{position:absolute;left:58px;right:8px;top:8px;z-index:1100;color:#fff;border-radius:3px;padding:8px 48px 8px 10px;font:600 13px/1.35 var(--font);cursor:auto}
+#netmsg button{position:absolute;right:0;top:0;width:44px;height:100%;min-height:36px;border:0;background:transparent;color:#fff;font:400 20px/1 var(--font);padding:0}
+#netmsg button:focus-visible{outline-color:#fff;outline-offset:-4px}
 </style>
-<header>
-<h1>Fort Worth Address Map</h1>
-
-<button id="mmt" class="mmt" aria-pressed="false"><i aria-hidden="true">MM</i> Mile markers: Off</button>
-<button id="loc" class="mmt loc" aria-pressed="false"><b aria-hidden="true"></b> My location</button>
+<header class="bar">
+<div class="ttl"><h1>Fort Worth Address &amp; Block Reference</h1><p>Field Reference Map</p></div>
+<button id="mmt" class="tb" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5.5" y="1.5" width="9" height="12" rx="1"/><path d="M10 13.5v5M8 5h4M8 7.5h4M8 10h4"/></svg><span class="st" id="mmst" aria-hidden="true">Off</span><span class="tx">Mile markers</span></button>
+<button id="loc" class="tb"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="5.5"/><circle cx="10" cy="10" r="1.6" fill="currentColor"/><path d="M10 1.5v3M10 15.5v3M1.5 10h3M15.5 10h3"/></svg><span class="st" id="locst"></span><span class="tx">My location</span></button>
 </header>
 <div class="mapbox">
 <div id="map" aria-label="Map of Fort Worth freeways with hundred-block marks"></div>
 <div class="legend" aria-hidden="true"><div><u></u>Outside Fort Worth city limits</div></div>
-<div class="read" id="read"><button class="rx" id="rx" aria-label="Close">&times;</button><div><b id="rb">Tap the map</b><span id="rm"></span><span id="rsp"></span><span id="rs">Pinch to zoom, drag to move. Tap any street for its block number.</span></div></div>
+<section class="read" id="read" aria-label="Location details" aria-live="polite">
+<div class="rh"><h2 id="rb">Tap the map</h2><button class="rx" id="rx" aria-label="Close">&times;</button></div>
+<dl id="rows"></dl>
+<p id="rs">Pinch to zoom, drag to move. Tap any street for its block number.</p>
+</section>
 </div>
 <style>
-main{max-width:1240px;margin:0 auto;padding:6px 14px 30px}
-h2{font-size:20px;margin:22px 0 8px}
-details{border:1px solid var(--line);border-radius:12px;margin-bottom:8px;background:var(--card)}
-summary{cursor:pointer;padding:12px 14px;font-weight:700;min-height:44px}
-.list{display:grid;gap:2px;padding:0 8px 10px}
-.row{display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:10px;padding:8px 8px;border-radius:8px;background:var(--bg);border:0;text-align:left;font:inherit;color:inherit;min-height:44px;align-items:center}
-.row b{font-size:16px}.row span{color:var(--mute);font-size:14px}
-.notes li{margin-bottom:8px;max-width:75ch}
+main{max-width:1240px;margin:0 auto;padding:0 12px 28px}
+main h2{font-size:16px;line-height:24px;margin:18px 0 8px;color:var(--navy)}
+main h2:first-child{margin:0;padding:9px 0 8px;}
+#lists{border:1px solid var(--edge);border-radius:3px;background:var(--panel);overflow:hidden}
+details+details{border-top:1px solid var(--line)}
+summary{cursor:pointer;display:flex;align-items:center;gap:9px;min-height:44px;padding:6px 12px;font-weight:600;color:var(--navy);list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"";flex:none;width:7px;height:7px;margin:0 3px;border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(-45deg)}
+details[open]>summary::before{transform:rotate(45deg)}
+details[open]>summary{background:#dfe5ec;border-bottom:1px solid var(--edge)}
+summary:focus-visible,.row:focus-visible{outline-offset:-3px}
+.row{display:grid;grid-template-columns:76px 1fr;width:100%;min-height:40px;align-items:stretch;padding:0;border:0;border-top:1px solid #d3d9df;background:#fff;text-align:left;font:14px/1.35 var(--font);color:var(--ink)}
+.row:nth-child(odd){background:var(--alt)}
+.row>*{padding:5px 12px;display:flex;align-items:center}
+.row b{justify-content:flex-end;font-size:15px;font-variant-numeric:tabular-nums;border-right:1px solid var(--line)}
+.row.hd{min-height:28px;border-top:0;background:#e9edf1;color:var(--mute);font-size:12.5px;font-weight:600}.row.hd b{font-size:12.5px;font-weight:600}
+@media (hover:hover){button.row:hover{background:#dce7f1}summary:hover{background:#e9edf1}}
+.notes{margin:0;padding:12px 16px 6px 32px;background:var(--panel);border:1px solid var(--edge);border-radius:3px;font-size:14px}
+.notes li{margin-bottom:8px;max-width:90ch}
+@media (max-height:480px) and (min-width:560px){.read{left:58px;width:340px;max-height:calc(100% - 34px)}}
+@media print{.tb,.rx{display:none}}
 </style>
 <main>
 <h2>Blocks by road</h2>
 <div id="lists"></div>
 <h2>How to read it</h2>
 <ul class="notes">
-<li><b>Tap anywhere</b> and the card shows the nearest street or freeway block, which side the even and odd numbers are on at that spot, and a note if that spot is outside Fort Worth city limits. On a freeway it also shows the mile marker.</li>
-<li><b>Speed limits</b> come from Fort Worth City Code §22-86 (2026 supplement, last amended April 28, 2026). On freeways the card shows the main-lane and frontage-road limits. On a frontage road it shows that road's limit first. Neighborhood streets not listed in the code show the 30 mph city default. Main roads and highways the code doesn't list say so instead of showing a number. School zones show when listed; they apply Monday through Friday when school is in session, at the posted times. Posted signs control, and areas outside Fort Worth show no limit.</li>
-<li><b>Where the numbers come from:</b> street block numbers load live from the City of Fort Worth map server each time you open the map: the city's street centerlines inside Fort Worth, and the Tarrant County 9-1-1 street data (hosted on the same server) in neighboring cities. Freeway blocks, cross streets, mile markers and city limits are built into the page. The map covers Fort Worth and about 1.5 miles around it. The card says when a number comes from the county data and which city it's in.</li>
+<li><b>Tap anywhere</b> and the panel shows the nearest street or freeway block, which side the even and odd numbers are on at that spot, and a note if that spot is outside Fort Worth city limits. On a freeway it also shows the mile marker.</li>
+<li><b>Speed limits</b> come from Fort Worth City Code §22-86 (2026 supplement, last amended April 28, 2026). On freeways the panel shows the main-lane and frontage-road limits. On a frontage road it shows that road's limit first. Neighborhood streets not listed in the code show the 30 mph city default. Main roads and highways the code doesn't list say so instead of showing a number. School zones show when listed; they apply Monday through Friday when school is in session, at the posted times. Posted signs control, and areas outside Fort Worth show no limit.</li>
+<li><b>Where the numbers come from:</b> street block numbers load live from the City of Fort Worth map server each time you open the map: the city's street centerlines inside Fort Worth, and the Tarrant County 9-1-1 street data (hosted on the same server) in neighboring cities. Freeway blocks, cross streets, mile markers and city limits are built into the page. The map covers Fort Worth and about 1.5 miles around it. The panel says when a number comes from the county data and which city it's in.</li>
 <li><b>IH-30:</b> West Fwy and East Fwy both start at 100 downtown and climb heading west and east. Arlington uses its own numbers (West IH-30) past the Fort Worth line.</li>
 <li><b>IH-35W:</b> North South Fwy covers the downtown stretch. North Fwy and South Fwy start at 100 near downtown and climb heading north and south. Burleson uses its own North and South IH-35W numbers.</li>
-<li><b>Frontage roads:</b> inside Fort Worth, tap the frontage road itself to get its own block number, which can differ from the main lanes beside it. The card says "frontage road" and gives the direction when the city lists one. Zoomed far out, a tap on or beside a freeway gives the main lanes, so zoom in first.</li>
+<li><b>Frontage roads:</b> inside Fort Worth, tap the frontage road itself to get its own block number, which can differ from the main lanes beside it. The panel says "frontage road" and gives the direction when the city lists one. Zoomed far out, a tap on or beside a freeway gives the main lanes, so zoom in first.</li>
 <li><b>US 287:</b> downtown it is US 287 Highway. Southeast of downtown the main lanes are South US Highway 287, and the frontage roads are Martin Luther King Fwy. North of Loop 820 it is Northwest Highway 287, then US Highway 81 and US Highway 287 in unincorporated Tarrant County. Between downtown and Northwest Highway 287, US 287 shares the road with North Fwy, so use North Fwy numbers there.</li>
 <li><b>Streets:</b> every street in Fort Worth has block numbers. Major roads show every 1000 block once you zoom in and every 500 block closer in. Neighborhood streets show their block numbers only when zoomed in close. Tap any street to get its exact hundred block.</li>
-<li><b>Mile markers:</b> green signs on the map are TxDOT reference markers on the main lanes. On IH-20, IH-30, IH-35W and IH-820 they are one mile apart and match the mile markers. US 287 (called US 81 in TxDOT data north of Loop 820) has markers every 2 miles. The yellow card estimates the mile to the tenth between markers. Southwest Loop 820 Fwy and Southeast Loop 820 Fwy are IH-20, so they use IH-20 miles.</li>
+<li><b>Mile markers:</b> green signs on the map are TxDOT reference markers on the main lanes. On IH-20, IH-30, IH-35W and IH-820 they are one mile apart and match the mile markers. US 287 (called US 81 in TxDOT data north of Loop 820) has markers every 2 miles. The information panel estimates the mile to the tenth between markers. Southwest Loop 820 Fwy and Southeast Loop 820 Fwy are IH-20, so they use IH-20 miles.</li>
 <li><b>How the loop is numbered:</b> West Loop 820 North and South Fwy both start at 100 at White Settlement Road. Northwest and Northeast Loop 820 Fwy start at 100 at North Main Street and climb heading west and east. Southwest and Southeast Loop 820 Fwy start at 100 at IH-35W and climb heading west and east. East Loop 820 North Fwy and East Loop 820 Fwy share a starting point and climb north and south; East Loop 820 South Fwy picks up near IH-30.</li>
 <li><b>Suburban stretches:</b> Lake Worth, Benbrook, Saginaw, Haltom City, North Richland Hills and Forest Hill continue the neighboring Fort Worth road's numbers. Hurst uses its own numbers starting at 100, climbing both north and south from that point.</li>
 <li>Blocks are placed by interpolating each segment's address range, so treat them as approximate. Cross streets marked "approximately" were read off the map; ones with "about" and a number are where the city's arterial streets cross the freeway line. Confirm against CAD or dispatch for a report.</li>
@@ -145,11 +190,12 @@ map.setMaxBounds(all.pad(0.1));
 const MM={"IH20":[[419,-97.61691,32.73091],[420,-97.5997,32.72888],[421,-97.58337,32.72563],[422,-97.56759,32.71943],[423,-97.55698,32.70939],[424,-97.54425,32.69925],[425,-97.5277,32.69538],[426,-97.51043,32.69357],[427,-97.49345,32.69323],[428,-97.47576,32.69557],[429,-97.46297,32.68574],[430,-97.44716,32.68396],[431,-97.43015,32.68376],[432,-97.41295,32.68351],[433,-97.39582,32.68208],[434,-97.38046,32.67485],[435,-97.36424,32.67008],[436,-97.34779,32.66634],[437,-97.33123,32.6647],[438,-97.31503,32.6683],[439,-97.29834,32.66791],[440,-97.28307,32.66153],[441,-97.26572,32.66146],[442,-97.24849,32.66156],[443,-97.23451,32.66864],[444,-97.22036,32.66826],[445,-97.20389,32.67215],[446,-97.18799,32.67609]],"IH30":[[1,-97.55114,32.72098],[2,-97.53274,32.72086],[3,-97.51653,32.72356],[4,-97.50101,32.73066],[5,-97.48641,32.73718],[6,-97.4686,32.7382],[7,-97.44931,32.7381],[8,-97.43473,32.7356],[9,-97.41833,32.73469],[10,-97.40119,32.73334],[11,-97.384,32.73289],[12,-97.36675,32.73272],[13,-97.35075,32.73876],[14,-97.33533,32.7444],[15,-97.32336,32.74531],[16,-97.3028,32.74853],[17,-97.2864,32.74979],[18,-97.27035,32.75415],[19,-97.25393,32.75895],[20,-97.23765,32.76069],[21,-97.22031,32.75982],[22,-97.20343,32.75978],[23,-97.18601,32.75986],[24,-97.16879,32.7601],[25,-97.15164,32.76016],[26,-97.13452,32.75983],[27,-97.11778,32.75978],[28,-97.10004,32.75974],[29,-97.08298,32.75976],[30,-97.06603,32.75975],[31,-97.04862,32.75961],[32,-97.03134,32.75956],[33,-97.0145,32.75952],[34,-96.99756,32.75884]],"IH35W":[[35,-97.30557,32.51862],[36,-97.31076,32.53239],[37,-97.31601,32.54621],[38,-97.31888,32.56018],[39,-97.31942,32.57484],[40,-97.31953,32.58923],[41,-97.31988,32.60369],[42,-97.32162,32.61866],[43,-97.32157,32.63261],[44,-97.32147,32.64722],[45,-97.32121,32.66192],[46,-97.32041,32.67615],[47,-97.32062,32.69053],[48,-97.32062,32.70524],[49,-97.32057,32.71943],[50,-97.32047,32.73413],[51,-97.31962,32.7489],[52,-97.31803,32.76329],[53,-97.31989,32.77737],[55,-97.31721,32.80515],[56,-97.31306,32.81899],[57,-97.31273,32.83362],[58,-97.31278,32.84856],[59,-97.31481,32.86284],[60,-97.31724,32.87647],[61,-97.31722,32.89143],[62,-97.31721,32.90468],[63,-97.31708,32.92015],[64,-97.3151,32.93472],[65,-97.31075,32.94876],[66,-97.31045,32.96425],[67,-97.30766,32.97784],[68,-97.3005,32.98986],[69,-97.29146,33.00272],[70,-97.28272,33.01495],[71,-97.27271,33.02735],[72,-97.26205,33.0389],[73,-97.25221,33.05081],[74,-97.24418,33.06353],[75,-97.23717,33.07676]],"IH820":[[1,-97.47577,32.70874],[2,-97.48002,32.72256],[3,-97.48135,32.73709],[4,-97.47967,32.75132],[5,-97.47685,32.76561],[6,-97.47156,32.77961],[7,-97.4593,32.78935],[8,-97.44519,32.79738],[9,-97.4293,32.80246],[10,-97.4164,32.81141],[11,-97.40202,32.81886],[12,-97.38636,32.82612],[13,-97.37109,32.8335],[14,-97.35592,32.83931],[15,-97.33981,32.8425],[16,-97.3227,32.83959],[17,-97.30387,32.83947],[18,-97.2862,32.83951],[19,-97.27131,32.83949],[20,-97.25425,32.84019],[21,-97.23674,32.84028],[22,-97.22137,32.83507],[23,-97.20543,32.82682],[24,-97.20765,32.81386],[25,-97.21215,32.79934],[26,-97.21243,32.78973],[27,-97.2127,32.77475],[28,-97.21372,32.76072],[29,-97.22134,32.7474],[30,-97.22512,32.73401],[31,-97.22542,32.71955],[32,-97.23246,32.7063],[33,-97.23989,32.693],[34,-97.24054,32.67914]],"US287":[[460,-97.30831,32.74789],[462,-97.29419,32.72274],[464,-97.26787,32.70436],[470,-97.20066,32.66455]],"US81":[[262,-97.44154,33.01966],[264,-97.43115,32.99278],[266,-97.41637,32.96627],[268,-97.38898,32.94854],[270,-97.36327,32.92894],[272,-97.34105,32.9077]]};
 const HW={N:'IH820',S:'IH820',W:'IH820',E:'IH820',F:'IH820',G:'IH820',H:'IH820',U:'IH820',V:'IH820',T:'IH20',K:'IH20',W20:'IH20',W30:'IH30',E30:'IH30',A30:'IH30',N35:'IH35W',D35:'IH35W',S35:'IH35W',BN:'IH35W',BS:'IH35W',U287:'US287',S287:'US287',K287:'US287',NW287:'US81',T287:'US81'};
 const HWN={IH20:'IH-20',IH30:'IH-30',IH35W:'IH-35W',IH820:'IH-820',US287:'US 287',US81:'US 81 / US 287'};
+const DIG=[.658,.438,.5955,.5815,.6085,.586,.6215,.5335,.6125,.6215],numW=n=>[...String(n)].reduce((t,d)=>t+DIG[d],0).toFixed(3);
 const mmLayer=L.layerGroup();
 for(const k in MM)for(const [m,x,y] of MM[k]){const us=k.startsWith('US');
-  L.marker([y,x],{interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:null,html:`<span class="mm"><small>${us?'RM':'MILE'}</small>${m}</span>`})}).addTo(mmLayer)}
+  L.marker([y,x],{interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:null,html:`<span class="mm" style="--w:${numW(m)}"><small>${us?'RM':'MILE'}</small>${m}</span>`})}).addTo(mmLayer)}
 const mmt=document.getElementById('mmt');
-mmt.addEventListener('click',()=>{const on=mmt.getAttribute('aria-pressed')!=='true';mmt.setAttribute('aria-pressed',on);mmt.lastChild.textContent=' Mile markers: '+(on?'On':'Off');if(on)mmLayer.addTo(map);else mmLayer.remove();setTimeout(placeSigns,50)});
+mmt.addEventListener('click',()=>{const on=mmt.getAttribute('aria-pressed')!=='true';mmt.setAttribute('aria-pressed',on);mmt.classList.toggle('on',on);document.getElementById('mmst').textContent=on?'On':'Off';if(on)mmLayer.addTo(map);else mmLayer.remove();setTimeout(placeSigns,50)});
 function mileAt(k,ll){
   const pts=MM[k];if(!pts)return null;const c=Math.cos(ll.lat*Math.PI/180),X=q=>q[1]*111320*c,Y=q=>q[2]*110540;
   const px=ll.lng*111320*c,py=ll.lat*110540;let best=null;
@@ -229,7 +275,7 @@ async function backupCell(k){const r=await fetch('st/'+k+'.json');if(r.status===
   for(const b of d.b)out.b.push(Object.assign({},b,{r:m(b.r)}));
   return out}
 // Residential block numbers: shown from zoom 17, slightly smaller, centered on their block just below (or right of) the street
-function sideHtml(b){const s=`<span class="lbl a">${b.h}</span>`;if(b.t===undefined)return s;
+function sideHtml(b){const s=`<span class="lbl a" style="--w:${numW(b.h)}">${b.h}</span>`;if(b.t===undefined)return s;
   let nx=-Math.sin(b.t),ny=Math.cos(b.t);if(Math.abs(ny)<0.2?nx<0:ny<0){nx=-nx;ny=-ny}
   const W=String(b.h).length*5.6+8,H=14,d=Math.abs(nx)*W/2+Math.abs(ny)*H/2+2;
   return `<span style="position:absolute;left:calc(${(nx*d).toFixed(1)}px + ${nx.toFixed(2)} * var(--rh));top:calc(${(ny*d).toFixed(1)}px + ${ny.toFixed(2)} * var(--rh))">${s}</span>`}
@@ -267,8 +313,7 @@ let failN=0;
 let netHide=0;
 function netMsg(on){let e=document.getElementById('netmsg');
   if(!e){e=document.createElement('div');e.id='netmsg';e.setAttribute('role','status');
-    e.style.cssText='position:absolute;left:52px;right:10px;top:10px;z-index:1100;color:#fff;border-radius:10px;padding:8px 38px 8px 12px;font:600 13px/1.35 Manrope,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.3)';
-    e.innerHTML='<span></span><button type="button" aria-label="Close" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);width:28px;height:28px;border:0;border-radius:50%;background:rgba(255,255,255,.25);color:#fff;font:700 16px/28px Manrope,sans-serif;cursor:pointer;padding:0">\u00d7</button>';
+    e.innerHTML='<span></span><button type="button" aria-label="Close">\u00d7</button>';
     e.querySelector('button').addEventListener('click',ev=>{ev.stopPropagation();e.style.display='none';netHide=Date.now()});
     L.DomEvent.disableClickPropagation(e);document.getElementById('map').appendChild(e)}
   if(!on){if(e.dataset.kind!=='backup')e.style.display='none';return}
@@ -311,10 +356,10 @@ const groups={};for(const k in NAME)groups[k]=L.layerGroup();
 for(const s of SEGS){if(!s.g&&GRP[s.r]!=='art')L.polyline(s.p,{color:'#1f4fb4',weight:3,opacity:.75,interactive:false}).addTo(groups[s.r])}
 for(const b of BL){
   const g=groups[b.r];
-  if(GRP[b.r]==='art'){if(b.h%500===0)b.m=L.marker(b.c,{interactive:false,keyboard:false,icon:L.divIcon({className:b.h%1000?'amid':'a1k',html:`<span class="lbl a">${b.h}</span>`,iconSize:[0,0]})}).addTo(g);continue}
+  if(GRP[b.r]==='art'){if(b.h%500===0)b.m=L.marker(b.c,{interactive:false,keyboard:false,icon:L.divIcon({className:b.h%1000?'amid':'a1k',html:`<span class="lbl a" style="--w:${numW(b.h)}">${b.h}</span>`,iconSize:[0,0]})}).addTo(g);continue}
   L.polyline([b.a,b.b],{color:'#101418',weight:3,interactive:false}).addTo(g);
   const key=b.h%500===0||b.h===100,big=b.h%1000===0||b.h===100;
-  b.m=L.marker(b.l,{interactive:false,keyboard:false,icon:L.divIcon({className:key?(big?'':'mid'):'minor',html:`<span class="lbl${key?' k':''}">${b.h}</span>`,iconSize:[0,0]})}).addTo(g);
+  b.m=L.marker(b.l,{interactive:false,keyboard:false,icon:L.divIcon({className:key?(big?'':'mid'):'minor',html:`<span class="lbl${key?' k':''}" style="--w:${numW(b.h)}">${b.h}</span>`,iconSize:[0,0]})}).addTo(g);
 }
 const seen={};
 /* road-name signs are placed by placeSigns() */
@@ -331,13 +376,14 @@ const mapEl=document.getElementById('map');
 function minor(){const z=map.getZoom();mapEl.classList.toggle('hide-low',z<12.25);const mpp=156543.03*Math.cos(32.77*Math.PI/180)/2**z;mapEl.style.setProperty('--d',Math.round(Math.max(26,110/mpp+22))+'px');mapEl.classList.toggle('hide-minor',z<15);mapEl.classList.toggle('hide-mid',z<13.75);mapEl.classList.toggle('hide-amid',z<14.75);mapEl.classList.toggle('hide-a1k',z<14);mapEl.classList.toggle('hide-ares',z<16);mapEl.classList.toggle('hide-trs',z<17);mapEl.style.setProperty('--rh',(4*2**(z-17)).toFixed(1)+'px')}
 map.on('zoomend',minor);
 document.getElementById('rx').addEventListener('click',e=>{e.stopPropagation();document.getElementById('read').classList.add('gone');pin.remove()});map.on('zoomend',setShade);
+const FONT=getComputedStyle(document.body).fontFamily;
 const signLayer=L.layerGroup().addTo(map);
 const mctx=document.createElement('canvas').getContext('2d');
 const BIDX={};for(const b of BL){(BIDX[b.r]=BIDX[b.r]||{})[b.h]=b}
 function placeSigns(){
   signLayer.clearLayers();
   const z=map.getZoom();if(z<12.25)return;
-  const small=z<13.75,fs=small?10:11,h=fs+4;mctx.font=`800 ${fs}px Manrope,sans-serif`;
+  const small=z<13.75,fs=small?10:11,h=fs+4;mctx.font=`700 ${fs}px ${FONT}`;
   const size=map.getSize(),mb=mapEl.getBoundingClientRect(),vis=e=>e.offsetParent!==null;
   const obs=[];
   for(const e of mapEl.querySelectorAll('.cov'))e.classList.remove('cov');
@@ -401,6 +447,21 @@ let psT=0;map.on('zoomend moveend',()=>{clearTimeout(psT);psT=setTimeout(placeSi
 fit();minor();pickBase();setShade();addHatch();setTimeout(placeSigns,300);
 const rb=document.getElementById('rb'),rs=document.getElementById('rs');
 let txt='';
+/* Information panel. Each row is [label, text, caution?]. The text is what the lookups return; this only lays it out:
+   parts joined by a middle dot go on their own lines, and a closing note in parentheses goes underneath in smaller type. */
+const CAUT=/posted sign|no marker between|No .* marker nearby/i;
+function panel(title,rows,msg){
+  rb.textContent=title;rs.textContent=msg||'';
+  const dl=document.getElementById('rows');dl.textContent='';
+  for(const [label,text,caut] of rows||[]){if(!text)continue;
+    const d=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;
+    if(caut||CAUT.test(text))d.className='caut';else if(label==='Odd/even side')d.className='pair';
+    for(const part of text.split(/ \u00b7 | (?=Main lanes: )/)){const m=label==='Approx. address'?null:/^(.*?) \((.*)\)$/.exec(part),sp=document.createElement('span');
+      const v=m?m[1]:part;sp.textContent=v[0].toUpperCase()+v.slice(1);dd.append(sp);
+      if(m){const sm=document.createElement('small');sm.textContent=m[2][0].toUpperCase()+m[2].slice(1);sp.append(sm)}}
+    d.append(dt,dd);dl.append(d)}
+}
+let lastPanel=null;
 let forced=[];
 function reveal2(r,addr){for(const b of BL)if(b.r===r&&Math.abs(b.h+50-addr)<=350){const e=b.m&&b.m.getElement();if(e){e.classList.add('force');forced.push(e)}}}
 function reveal(r,addr){
@@ -448,26 +509,27 @@ function speedText(r,h,ll,cls){
 const far=m=>m<305?Math.round(m*3.28084/10)*10+' ft':(m/1609.344).toFixed(1)+' miles';
 /* Nothing within half a mile: say so instead of naming a road that is miles away. */
 function showNone(ll,me){document.getElementById('read').classList.remove('gone');for(const e of forced)e.classList.remove('force');forced=[];pin.setLatLng(ll).addTo(map);if(me)pin.remove();
-  rb.textContent='No block numbers here';document.getElementById('rm').textContent='';document.getElementById('rsp').textContent='';
-  rs.textContent=(me?'You are':'That spot is')+' more than half a mile from any road on this map. It covers Fort Worth and about 1.5 miles around it.'}
+  panel('No block numbers here',[],(me?'You are':'That spot is')+' more than half a mile from any road on this map. It covers Fort Worth and about 1.5 miles around it.')}
 let tapN=0;
-function showWait(k){return setTimeout(()=>{if(k!==tapN)return;document.getElementById('read').classList.remove('gone');rb.textContent='Looking up this spot\u2026';for(const i of ['rm','rsp','rs'])document.getElementById(i).textContent=''},500)}
+function showWait(k){return setTimeout(()=>{if(k!==tapN)return;document.getElementById('read').classList.remove('gone');panel('Looking up this spot\u2026')},500)}
 function show(r,addr,ll,dist,gap,n){
   document.getElementById('read').classList.remove('gone');
   const h=Math.floor(addr/100)*100,a=Math.round(addr);
   pin.setLatLng(ll).addTo(map);
-  document.getElementById('rsp').textContent='';
-  if(gap){const g=GAPMSG[gap];rb.textContent=g[0];rs.textContent=g[1];reveal(g[2][0][0],g[2][0][1]);reveal2(g[2][1][0],g[2][1][1]);return}
+  if(gap){const g=GAPMSG[gap];panel(g[0],[],g[1]);reveal(g[2][0][0],g[2][0][1]);reveal2(g[2][1][0],g[2][1][1]);return}
   if(!n)n=nearest(L.latLng(ll),r);
   reveal(r,addr);
   txt=`${h} block of ${NAME[r]}`;
-  rb.textContent=txt;
-  const art=GRP[r]==='art';document.getElementById('rm').textContent=art&&!FRP[r]?'':mileText(FRP[r]?FRP[r].par:r,L.latLng(ll));
-  try{document.getElementById('rsp').textContent=speedText(r,h,L.latLng(ll),n&&n.k)}catch(e){}
-  const ev=sideOf(n.vx,n.vy),side=`even = ${ev} side, odd = ${OPP[ev]} side`;
-  const src=(CITY[n.c]?` · numbers from county 9-1-1 data (${CITY[n.c]})`:'')+(r==='S287'?' · frontage roads here are Martin Luther King Fwy':'');
+  const art=GRP[r]==='art';const mile=art&&!FRP[r]?'':mileText(FRP[r]?FRP[r].par:r,L.latLng(ll));
+  let speed='';try{speed=speedText(r,h,L.latLng(ll),n&&n.k)}catch(e){}
+  const ev=sideOf(n.vx,n.vy),side=`Even: ${ev} \u00b7 Odd: ${OPP[ev]}`;
   const city=cityAt(ll);
-  rs.textContent=`About ${a} · ${side}${src}`+(city&&city.startsWith('outside')?` · ${art?'road':'freeway'} here is ${city}`:'')+(dist>250?` · nearest ${art?'road':'freeway'} point is ${far(dist)} away`:'');
+  lastPanel=[txt,[['Approx. address',`${a} ${NAME[r]}`],['Mile marker',mile],['Speed limit',speed.replace(/^Speed limit: /,'')],['Odd/even side',side],
+    ['Number source',CITY[n.c]?`County 9-1-1 data (${CITY[n.c]})`:''],
+    ['Frontage roads',r==='S287'?'Martin Luther King Fwy':''],
+    ['City limits',city&&city.startsWith('outside')?`${art?'Road':'Freeway'} here is ${city}`:'',true],
+    ['Distance',dist>250?`Nearest ${art?'road':'freeway'} point is ${far(dist)} away`:'',true]]];
+  panel(...lastPanel);
 }
 function segBB(s){if(!s.bb){let a=90,b=-90,c=180,d=-180;for(const q of s.p){if(q[0]<a)a=q[0];if(q[0]>b)b=q[0];if(q[1]<c)c=q[1];if(q[1]>d)d=q[1]}s.bb=[a,b,c,d]}return s.bb}
 function nearest(ll,only){const r=nearestRaw(ll,only);if(only||!r||r.r!=='S:'+MAIN)return r;
@@ -492,10 +554,11 @@ function nearestIn(ll,only,mg){
 
 let locW=null,meDot=null,meAcc=null,meLL=null,meAccV=0,goPending=false,follow=false,lastFix=null;
 const locBtn=document.getElementById('loc');
-function locMsg(msg){document.getElementById('read').classList.remove('gone');rb.textContent='Location not available';document.getElementById('rm').textContent='';rs.textContent=msg}
+function locState(t){locBtn.classList.toggle('on',!!meDot);document.getElementById('locst').textContent=t||(meDot?'Shown':'')}
+function locMsg(msg){document.getElementById('read').classList.remove('gone');panel('Location not available',[],msg)}
 function locStop(msg){if(locW!==null)navigator.geolocation.clearWatch(locW);locW=null;goPending=false;follow=false;if(meDot){meDot.remove();meAcc.remove();meDot=meAcc=null;meLL=null}
-  locBtn.setAttribute('aria-pressed','false');locBtn.lastChild.textContent=' My location';if(msg)locMsg(msg)}
-async function locRead(){if(!meLL)return;lastFix=meLL;const k=++tapN,w=showWait(k);await loadAround(meLL);clearTimeout(w);if(k!==tapN)return;const n=nearest(meLL);if(!n||map.distance(meLL,n.q)>805){showNone(meLL,true);return}show(n.r,n.addr,n.q,map.distance(meLL,n.q),n.g,n);rs.textContent+=` · from your location (±${far(meAccV)})`}
+  locState();if(msg)locMsg(msg)}
+async function locRead(){if(!meLL)return;lastFix=meLL;const k=++tapN,w=showWait(k);await loadAround(meLL);clearTimeout(w);if(k!==tapN)return;const n=nearest(meLL);if(!n||map.distance(meLL,n.q)>805){showNone(meLL,true);return}show(n.r,n.addr,n.q,map.distance(meLL,n.q),n.g,n);lastPanel[1].push(['GPS accuracy',`Within ${far(meAccV)}`]);panel(...lastPanel)}
 function locGo(){map.setView(meLL,Math.max(map.getZoom(),16),{animate:true});locRead()}
 /* My location: one reading per tap. The dot is placed (or moved) and the map zooms to it; nothing updates until the next tap. */
 function locFix(p){meLL=L.latLng(p.coords.latitude,p.coords.longitude);meAccV=p.coords.accuracy||0;
@@ -505,9 +568,9 @@ function locFix(p){meLL=L.latLng(p.coords.latitude,p.coords.longitude);meAccV=p.
 let locBusy=false;
 locBtn.addEventListener('click',()=>{
   if(!navigator.geolocation){locStop('This browser cannot share your location. Try opening the map in Safari or Chrome.');return}
-  if(locBusy)return;locBusy=true;locBtn.lastChild.textContent=' Finding you…';
-  const done=()=>{locBusy=false;locBtn.lastChild.textContent=' My location'};
-  try{navigator.geolocation.getCurrentPosition(p=>{done();locFix(p);locGo()},
+  if(locBusy)return;locBusy=true;locState('Finding');
+  const done=()=>{locBusy=false;locState()};
+  try{navigator.geolocation.getCurrentPosition(p=>{done();locFix(p);locState();locGo()},
     e=>{done();const m=e.code===1?'Location permission is off or blocked here. Allow location for this site in your browser, and for your browser in your phone settings.':'Could not get your location. Check that Location Services are on and try again.';
       if(e.code===1||!meDot)locStop(m);else locMsg(m)},{enableHighAccuracy:true,maximumAge:0,timeout:20000})}
   catch(e){done();locStop('Location is blocked here. Try opening the map in Safari or Chrome.')}});
@@ -555,14 +618,14 @@ for(const r of LISTR){
 const listRows=r=>LROWS[r];
 document.getElementById('lists').innerHTML=LISTR.filter(r=>listRows(r).length).map(r=>{
   const rows=listRows(r);
-  return `<details><summary>${NAME[r]}</summary><div class="list">${rows.map(({h,t})=>`<button class="row" data-r="${r}" data-h="${h}"><b>${h}</b><span>${esc(t)}</span></button>`).join('')}</div></details>`;
+  return `<details><summary>${NAME[r]}</summary><div class="list"><div class="row hd"><b>Block</b><span>Cross street or reference point</span></div>${rows.map(({h,t})=>`<button class="row" data-r="${r}" data-h="${h}"><b>${h}</b><span>${esc(t)}</span></button>`).join('')}</div></details>`;
 }).join('');
 document.getElementById('lists').addEventListener('click',e=>{
   const row=e.target.closest('.row');if(!row)return;tapN++;
   const r=row.dataset.r,h=+row.dataset.h,b=blockAt(r,h);
   if(!inR(r))setRoute(GRP[r],false);
   show(r,h,b.c,0);map.stop();map.setView(b.c,15.5,{animate:false});
-  document.querySelector('.mapbox').scrollIntoView({behavior:'smooth',block:'start'});
+  document.querySelector('header').scrollIntoView({behavior:'smooth',block:'start'});
 });
 addEventListener('claude:export',e=>e.detail.setRows('#lists',LISTR.flatMap(r=>listRows(r).map(({h,t})=>({Road:NAME[r],Block:h,'Cross street':t})))));
 }
