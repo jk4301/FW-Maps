@@ -527,10 +527,35 @@ function setRoute(r,refit){
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const LISTR=['N','S','W','E','F','G','H','T','K','W20','W30','E30','N35','D35','S35'].filter(r=>NAME[r]&&X[r]);
 function blockAt(r,h){const I=BIDX[r]||{};if(I[h])return I[h];let best=null;for(const k in I)if(!best||Math.abs(k-h)<Math.abs(best.h-h))best=I[k];return best}
-const listRows=r=>Object.keys(X[r]).map(Number).filter(h=>X[r][h]&&blockAt(r,h)).sort((a,b)=>a-b);
+/* Blocks by road: each cross street is listed once per road, at the hundred closest to where it crosses.
+   The same street can appear in X under two spellings (Clifford St / Clifford Street), so names are compared in short form. */
+const SHORT={street:'st',road:'rd',avenue:'ave',boulevard:'blvd',parkway:'pkwy',trail:'trl',drive:'dr',lane:'ln',north:'n',south:'s',east:'e',west:'w'};
+const crossKey=t=>t.replace(/\s*\(.*$/,'').toLowerCase().split(/\s+/).map(w=>SHORT[w]||w).join(' ');
+const crossNum=t=>{const m=t.match(/\((?:about|approximately) (\d+)\)/);return m?+m[1]:null};
+/* City numbers on the West Fwy restart at 13100 at Walsh Ranch Pkwy; the crossing itself is by the 13400 block, not the 13100 block. */
+const LFIX={W30:{'walsh ranch pkwy':13400}};
+const LROWS={};
+for(const r of LISTR){
+  const by={};
+  for(const h of Object.keys(X[r]).map(Number).sort((a,b)=>a-b)){
+    if(!X[r][h]||!blockAt(r,h))continue;
+    const k=crossKey(X[r][h]),fix=(LFIX[r]||{})[k];if(fix&&fix!==h)continue;
+    (by[k]=by[k]||[]).push({h,t:X[r][h],n:crossNum(X[r][h]),fix});
+  }
+  LROWS[r]=Object.values(by).map(g=>{
+    if(g.length<2){/* one entry: round its number to the nearest hundred when the road has that block */
+      const {h,t,n,fix}=g[0],q=n==null?h:Math.round(n/100)*100;
+      return {h:!fix&&(BIDX[r]||{})[q]?q:h,t};
+    }
+    let best=null;
+    for(const a of g)for(const b of g)if(b.n!=null){const d=Math.abs(b.n-a.h);if(!best||d<best.d)best={h:a.h,t:b.t,d}}
+    return best||g[0];
+  }).sort((a,b)=>a.h-b.h);
+}
+const listRows=r=>LROWS[r];
 document.getElementById('lists').innerHTML=LISTR.filter(r=>listRows(r).length).map(r=>{
   const rows=listRows(r);
-  return `<details><summary>${NAME[r]}</summary><div class="list">${rows.map(h=>`<button class="row" data-r="${r}" data-h="${h}"><b>${h}</b><span>${esc(X[r][h])}</span></button>`).join('')}</div></details>`;
+  return `<details><summary>${NAME[r]}</summary><div class="list">${rows.map(({h,t})=>`<button class="row" data-r="${r}" data-h="${h}"><b>${h}</b><span>${esc(t)}</span></button>`).join('')}</div></details>`;
 }).join('');
 document.getElementById('lists').addEventListener('click',e=>{
   const row=e.target.closest('.row');if(!row)return;tapN++;
@@ -539,7 +564,7 @@ document.getElementById('lists').addEventListener('click',e=>{
   show(r,h,b.c,0);map.stop();map.setView(b.c,15.5,{animate:false});
   document.querySelector('.mapbox').scrollIntoView({behavior:'smooth',block:'start'});
 });
-addEventListener('claude:export',e=>e.detail.setRows('#lists',LISTR.flatMap(r=>listRows(r).map(h=>({Road:NAME[r],Block:h,'Cross street':X[r][h]})))));
+addEventListener('claude:export',e=>e.detail.setRows('#lists',LISTR.flatMap(r=>listRows(r).map(({h,t})=>({Road:NAME[r],Block:h,'Cross street':t})))));
 }
 </script>
 </body>
