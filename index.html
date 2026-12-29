@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Fort Worth Address &amp; Block Reference</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" integrity="sha512-Zcn6bjR/8RZbLEpLIeOwNtzREBAJnUKESxces60Mpoj+2okopSAcSUIUOseddDm0cxnGQzxIR7vJgsLZbdLE3w==" crossorigin="anonymous" referrerpolicy="no-referrer">
+<script>
+/* Night mode: the saved choice on this device, or the device's own light/dark setting until one is made. Set before the page draws. */
+(()=>{let c=null;try{c=localStorage.getItem('fw-night')}catch(e){}
+document.documentElement.dataset.mode=(c==='on'||(c!=='off'&&matchMedia('(prefers-color-scheme: dark)').matches))?'night':'day'})();
+</script>
 <style>
 /* Field-reference theme: light panels, navy headings, muted blue for controls, amber only for cautions */
 :root{color-scheme:light;--font:"Segoe UI",Arial,"Helvetica Neue",Helvetica,sans-serif;--navy:#1b2a3d;--ink:#1d2733;--mute:#4a5563;--bg:#eef0f3;--panel:#fff;--alt:#f3f5f7;--line:#b4bcc6;--edge:#828d99;--blue:#2f618f;--caut-bg:#fff3d1;--caut-line:#b06a00;--caut-ink:#5a3700;--bar:56px;--peek:42px}
@@ -20,15 +25,14 @@ button{font:600 14px var(--font);cursor:pointer}
 .bar{min-height:var(--bar);background:var(--navy);color:#fff;display:flex;align-items:center;gap:10px;padding:4px 12px}
 .ttl{flex:1}
 h1{font-size:17px;line-height:1.2;margin:0;font-weight:600}
-.ttl p{margin:1px 0 0;font-size:12px;line-height:1.3;color:#cbd4de}
 .tb{flex:none;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:1px solid #8494a6;border-radius:3px;background:transparent;color:#fff}
 .tb svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tb .st{min-width:27px;font-size:12px;font-weight:700;text-align:center;padding:2px 5px;border:1px solid #8494a6;border-radius:2px}.tb .st:empty{display:none}
 .tb.on{background:#3a6b99;border-color:#fff;box-shadow:inset 0 -3px 0 #fff}.tb.on .st{background:#fff;color:var(--navy);border-color:#fff}
 .bar :focus-visible{outline-color:#fff}
 @media (hover:hover){.tb:not(.on):hover{background:#2c3f57}}
-@media (max-width:640px){:root{--bar:60px}h1{font-size:15px}.ttl p{font-size:11.5px}.bar{gap:6px;padding:4px 6px 4px 10px}
-  .tb{display:grid;grid-template-columns:auto auto;justify-content:center;align-content:center;gap:1px 5px;min-height:48px;padding:2px 6px;min-width:78px}
+@media (max-width:640px){:root{--bar:60px}h1{font-size:15px}.bar{gap:4px;padding:4px 5px 4px 9px}.tb .lg{display:none}
+  .tb{display:grid;grid-template-columns:auto auto;justify-content:center;align-content:center;gap:1px 5px;min-height:48px;padding:2px 5px;min-width:52px}
   .tb .tx{grid-row:2;grid-column:1/3;font-size:11.5px;line-height:1.2;text-align:center}.tb .st{font-size:11px;padding:0 4px;line-height:15px}.tb .st:empty+.tx{grid-column:1/3}.tb svg{height:18px}#loc:has(.st:empty) svg{grid-column:1/3;justify-self:center}}
 .mapbox{position:relative;height:calc(100dvh - var(--bar) - var(--peek));min-height:320px;border-bottom:1px solid var(--edge)}
 #map{position:absolute;inset:0;background:#e4e4e4}
@@ -83,9 +87,10 @@ h1{font-size:17px;line-height:1.2;margin:0;font-weight:600}
 #netmsg button:focus-visible{outline-color:#fff;outline-offset:-4px}
 </style>
 <header class="bar">
-<div class="ttl"><h1>Fort Worth Address &amp; Block Reference</h1><p>Field Reference Map</p></div>
+<div class="ttl"><h1>Fort Worth Address &amp; Block Reference</h1></div>
 <button id="mmt" class="tb" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5.5" y="1.5" width="9" height="12" rx="1"/><path d="M10 13.5v5M8 5h4M8 7.5h4M8 10h4"/></svg><span class="st" id="mmst" aria-hidden="true">Off</span><span class="tx">Mile markers</span></button>
 <button id="loc" class="tb"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="5.5"/><circle cx="10" cy="10" r="1.6" fill="currentColor"/><path d="M10 1.5v3M10 15.5v3M1.5 10h3M15.5 10h3"/></svg><span class="st" id="locst"></span><span class="tx">My location</span></button>
+<button id="night" class="tb" aria-pressed="false" aria-label="Night mode"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.8 12.2A7.3 7.3 0 0 1 7.8 3.2a7.3 7.3 0 1 0 9 9z"/></svg><span class="st" id="nightst" aria-hidden="true">Off</span><span class="tx">Night<span class="lg"> mode</span></span></button>
 </header>
 <div class="mapbox">
 <div id="map" aria-label="Map of Fort Worth freeways with hundred-block marks"></div>
@@ -117,6 +122,29 @@ summary:focus-visible,.row:focus-visible{outline-offset:-3px}
 .notes{margin:0;padding:12px 16px 6px 32px;background:var(--panel);border:1px solid var(--edge);border-radius:3px;font-size:14px}
 .notes li{margin-bottom:8px;max-width:90ch}
 @media (max-height:480px) and (min-width:560px){.read{left:58px;width:340px;max-height:calc(100% - 34px)}}
+@media (max-width:359px){:root{--bar:84px}.bar{flex-wrap:wrap}.ttl{flex:1 0 100%;padding-top:4px}.tb{flex:1}}
+/* Night mode: colors only. The city's map picture is inverted to a dark version; label sizes and places do not change. */
+:root[data-mode=night]{color-scheme:dark;--navy:#0f1722;--ink:#dfe5ec;--mute:#a9b4c0;--bg:#10161e;--panel:#18202a;--alt:#1f2833;--line:#3b4754;--edge:#66727f;--blue:#8fbce6;--caut-bg:#3a2c0e;--caut-line:#e0a030;--caut-ink:#ffdc96}
+[data-mode=night] .bar{border-bottom:1px solid #3b4754}
+[data-mode=night] #map{background:#303030}
+[data-mode=night] :is(.leaflet-tile-pane,.leaflet-stcase-pane,.leaflet-stfill-pane){filter:invert(.9) hue-rotate(180deg) brightness(.95)}
+[data-mode=night] #outhatch rect{fill:#000;fill-opacity:.12}[data-mode=night] #outhatch line{stroke:#a8b0b8;stroke-opacity:.38}
+[data-mode=night] .leaflet-overlay-pane path[stroke="#1f4fb4"]{stroke:#7fb0ff}[data-mode=night] .leaflet-overlay-pane path[stroke="#101418"]{stroke:#d3d9df}
+[data-mode=night] .stn span{color:#c9cdd2;text-shadow:0 0 2px #000,0 0 2px #000,0 0 3px #000}
+[data-mode=night] .rn{color:#a9cbff;text-shadow:0 0 2px #000,0 0 2px #000,0 0 3px #000,0 0 3px #000,0 0 4px #000}
+[data-mode=night] .lbl{background:#26220f;color:#ffe07a;border-color:#c9ad4a}
+[data-mode=night] .lbl.k{background:#e6c756;color:#101418;border-color:#e6c756}
+[data-mode=night] .lbl.a{background:#1a222c;color:#e3e8ee;border-color:#8a96a3}
+[data-mode=night] .mm{border-color:#b9d6c6}
+[data-mode=night] :is(.legend,.leaflet-container .leaflet-bar a){background:var(--panel);color:var(--ink)}
+[data-mode=night] .legend u{background:repeating-linear-gradient(-45deg,#1d2126 0 3px,#7d858d 3px 5px)}
+[data-mode=night] .leaflet-container .leaflet-bar a.leaflet-disabled{color:#7f8a96}
+[data-mode=night] .leaflet-container .leaflet-control-attribution{background:rgba(16,22,30,.92);color:#c3ccd6}
+[data-mode=night] :is(main h2,summary){color:#e6ebf1}
+[data-mode=night] :is(.read dl>div,.row){border-top-color:#333e4a}
+[data-mode=night] .row{background:var(--panel)}[data-mode=night] .row:nth-child(odd){background:var(--alt)}
+[data-mode=night] details[open]>summary,[data-mode=night] .row.hd{background:#293544}
+@media (hover:hover){[data-mode=night] :is(button.row:hover,summary:hover){background:#2f4256}}
 @media print{.tb,.rx{display:none}}
 </style>
 <main>
@@ -138,6 +166,7 @@ summary:focus-visible,.row:focus-visible{outline-offset:-3px}
 <li>Blocks are placed by interpolating each segment's address range, so treat them as approximate. Cross streets marked "approximately" were read off the map; ones with "about" and a number are where the city's arterial streets cross the freeway line. Confirm against CAD or dispatch for a report.</li>
 <li><b>City limits:</b> gray-shaded areas are outside Fort Worth.</li>
 <li><b>Tap to see blocks:</b> zoomed out, only some numbers show. Tap any spot and the map zooms in to the nearest road with more block numbers showing.</li>
+<li><b>Night mode:</b> the map opens to match your device's light or dark setting. Tap Night to switch; the map remembers your choice on that device.</li>
 <li><b>My location:</b> tap it to go to your current location (blue dot) and see your block. Drag the map anywhere; the dot stays where it was placed until you tap the button again. Your exact location is not saved or sent anywhere; the map only asks the city's server for the streets in that area.</li>
 <li>Source: City of Fort Worth GIS. Streets, block numbers and the background map load live from the city's map server. Freeway data, mile markers and city limits were retrieved December 19–20, 2026. If the city's server is down, street numbers come from a copy saved with this page, and an amber notice says so.</li>
 </ul>
@@ -552,6 +581,13 @@ function nearestIn(ll,only,mg){
   return best;
 }
 
+/* Night mode button: remembers the choice on this device */
+{const root=document.documentElement,nb=document.getElementById('night'),mq=matchMedia('(prefers-color-scheme: dark)');
+ const paint=on=>{root.dataset.mode=on?'night':'day';nb.setAttribute('aria-pressed',on);nb.classList.toggle('on',on);document.getElementById('nightst').textContent=on?'On':'Off'};
+ const saved=()=>{try{return localStorage.getItem('fw-night')}catch(e){return null}};
+ paint(root.dataset.mode==='night');
+ nb.addEventListener('click',()=>{const on=root.dataset.mode!=='night';paint(on);try{localStorage.setItem('fw-night',on?'on':'off')}catch(e){}});
+ mq.addEventListener('change',e=>{if(!saved())paint(e.matches)})}
 let locW=null,meDot=null,meAcc=null,meLL=null,meAccV=0,goPending=false,follow=false,lastFix=null;
 const locBtn=document.getElementById('loc');
 function locState(t){locBtn.classList.toggle('on',!!meDot);document.getElementById('locst').textContent=t||(meDot?'Shown':'')}
